@@ -30,11 +30,12 @@ Bluetooth RFCOMM, using Sony's reverse-engineered protocol. It provides:
 
 ## Screenshots
 
-![Overview](docs/screenshots/overview.png)
+All controls are on one page: the device picker and status at the top, then
+noise control, equalizer and other features. Settings open from the gear icon.
 
-| Noise Control | Equalizer | Audio Features |
+| Noise Cancelling | Ambient | Settings |
 | :---: | :---: | :---: |
-| ![Noise Control](docs/screenshots/noise-control.png) | ![Equalizer](docs/screenshots/equalizer.png) | ![Audio Features](docs/screenshots/audio-features.png) |
+| ![Noise Cancelling](docs/screenshots/app-anc.png) | ![Ambient](docs/screenshots/app-ambient.png) | ![Settings](docs/screenshots/app-settings.png) |
 
 <sub>Captured on Linux against `sonyd --simulated`, the daemon's built-in device
 simulator, not against real headphones.</sub>
@@ -148,9 +149,10 @@ dependencies on your machine. It also supports ASan/UBSan builds.
 ```
 
 If `sonyd` is running, the app talks to it over the local socket. Otherwise it
-opens its own Bluetooth session. The badge at the bottom of the sidebar shows
-which one is in use (`IPC` or `Direct`) and the protocol of the connected
-device. Update the app and the daemon together: they share a versioned IPC
+opens its own Bluetooth session. The status line under the device picker shows
+which one is in use (`IPC` or `Direct`), the battery level and the protocol of
+the connected device. Pick another paired device from the same drop-down to
+switch to it. Sections appear only for features the device profile lists. Update the app and the daemon together: they share a versioned IPC
 format.
 
 Discovery lists only Sony devices: a paired device appears when its Bluetooth
@@ -225,7 +227,7 @@ Bluetooth hardware.
 | `libs/sony-protocol/` | Frames, protocol sessions, V1/V2 commands, device profiles |
 | `libs/sony-core/` | Device service, reconnect policy, JSON and text IPC, Unix socket server |
 | `apps/sonyd/`, `apps/sonyctl/` | Daemon and CLI |
-| `apps/device-center/` | Qt 6 app; `qml/` has one file per page and per shared component |
+| `apps/device-center/` | Qt 6 app; `qml/Main.qml` is the single page, the other `qml/` files are shared controls |
 | `tests/` | Catch2 protocol, transport and core tests; Qt worker and app smoke tests |
 | `tools/` | Scripts that refresh the Sony OUI table and the device artwork |
 

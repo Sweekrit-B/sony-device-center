@@ -1,23 +1,17 @@
 <RCC>
     <qresource prefix="/">
         <file>qml/Main.qml</file>
-        <file>qml/AudioFeaturesPage.qml</file>
         <file>qml/BandSlider.qml</file>
-        <file>qml/Bloom.qml</file>
         <file>qml/BrandMark.qml</file>
         <file>qml/BrandTile.qml</file>
         <file>qml/Card.qml</file>
-        <file>qml/DeviceSwitcherPage.qml</file>
-        <file>qml/EqualizerPage.qml</file>
         <file>qml/Eyebrow.qml</file>
         <file>qml/Glyph.qml</file>
         <file>qml/NeoSlider.qml</file>
+        <file>qml/NeoCombo.qml</file>
         <file>qml/NeoSwitch.qml</file>
-        <file>qml/NoiseControlPage.qml</file>
-        <file>qml/OverviewPage.qml</file>
-        <file>qml/PillButton.qml</file>
-        <file>qml/SettingsPage.qml</file>
-        <file>qml/ViewPage.qml</file>
+        <file>qml/Section.qml</file>
+        <file>qml/SettingRow.qml</file>
         <file alias="resources/brand/mark.svg">../../assets/mark.svg</file>
         <file alias="resources/brand/lockup.svg">../../assets/lockup.svg</file>
         <file alias="resources/brand/app-icon.svg">../../assets/app-icon.svg</file>
