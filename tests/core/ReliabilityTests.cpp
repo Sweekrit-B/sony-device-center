@@ -181,14 +181,14 @@ TEST_CASE("IPC isolates idle oversized and disappearing clients", "[core][ipc][s
 #ifdef MSG_NOSIGNAL
         ::send(attacker.fd,bytes.data(),bytes.size(),MSG_NOSIGNAL);
 #else
-        ::write(attacker.fd,bytes.data(),bytes.size());
+        [[maybe_unused]] auto sent = ::write(attacker.fd,bytes.data(),bytes.size());
 #endif
         pollfd pfd{attacker.fd,POLLIN,0}; REQUIRE(::poll(&pfd,1,2000) > 0);
         char b; CHECK(::read(attacker.fd,&b,1) <= 0);
         CHECK(client.sendCommand("devices").success);
     }
     SECTION("Client disappears before response") {
-        { ClientFd vanished(socket.path); ::write(vanished.fd,"devices\n",8); }
+        { ClientFd vanished(socket.path); [[maybe_unused]] auto sent = ::write(vanished.fd,"devices\n",8); }
         CHECK(client.sendCommand("devices").success);
     }
     SECTION("JSON and legacy clients coexist") {
