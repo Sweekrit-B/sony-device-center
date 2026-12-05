@@ -6,6 +6,16 @@
 
 namespace sony::core {
 
+namespace {
+// Every write goes through these setters, so this is the one capability gate
+// shared by the GUI, sonyctl and the JSON IPC protocol.
+void requireCapability(bool supported, const char* feature) {
+    if (!supported) {
+        throw SonyException(SonyErrorCode::Unsupported, std::string(feature) + " is not supported by this device");
+    }
+}
+} // namespace
+
 SonyDevice::SonyDevice(
     std::shared_ptr<transport::ITransport> transport,
     SonyProtocolVersion version)
@@ -247,6 +257,18 @@ void SonyDevice::refreshDsee() {
 
 void SonyDevice::setNoiseControl(const protocol::NoiseControlState& nc) {
     if (!_protocol) return;
+    switch (nc.mode) {
+    case protocol::NoiseControlMode::NoiseCancelling:
+        requireCapability(_capabilities.noiseCancelling, "Noise cancelling");
+        break;
+    case protocol::NoiseControlMode::Ambient:
+        requireCapability(_capabilities.ambientSound, "Ambient sound");
+        if (nc.focusOnVoice) requireCapability(_capabilities.focusOnVoice, "Focus on Voice");
+        break;
+    case protocol::NoiseControlMode::Off:
+        requireCapability(_capabilities.noiseCancelling || _capabilities.ambientSound, "Noise control");
+        break;
+    }
     _protocol->setNoiseControl(nc);
     {
         std::lock_guard lock(_stateMutex);
@@ -276,6 +298,7 @@ void SonyDevice::setAmbient(int level, bool focusOnVoice) {
 void SonyDevice::setEqualizerPreset(int preset) {
     if (preset < 0 || preset > 255) return;
     if (!_protocol) return;
+    requireCapability(_capabilities.equalizer, "Equalizer");
     _protocol->setEqualizerPreset(preset);
     {
         std::lock_guard lock(_stateMutex);
@@ -288,6 +311,7 @@ void SonyDevice::setEqualizerPreset(int preset) {
 
 void SonyDevice::setEqualizerCustom(int clearBass, const std::vector<int>& bands) {
     if (!_protocol) return;
+    requireCapability(_capabilities.equalizer, "Equalizer");
     _protocol->setEqualizerCustom(clearBass, bands);
     {
         std::lock_guard lock(_stateMutex);
@@ -302,6 +326,7 @@ void SonyDevice::setEqualizerCustom(int clearBass, const std::vector<int>& bands
 
 void SonyDevice::setDsee(bool enabled) {
     if (!_protocol) return;
+    requireCapability(_capabilities.dsee, "DSEE");
     _protocol->setDsee(enabled);
     {
         std::lock_guard lock(_stateMutex);
@@ -313,6 +338,7 @@ void SonyDevice::setDsee(bool enabled) {
 
 void SonyDevice::setAutoPowerOff(int index) {
     if (!_protocol) return;
+    requireCapability(_capabilities.autoPowerOff, "Auto power off");
     _protocol->setAutoPowerOff(index);
     {
         std::lock_guard lock(_stateMutex);
@@ -324,6 +350,7 @@ void SonyDevice::setAutoPowerOff(int index) {
 
 void SonyDevice::setSpeakToChat(bool enabled) {
     if (!_protocol) return;
+    requireCapability(_capabilities.speakToChat, "Speak-to-Chat");
     _protocol->setSpeakToChat(enabled);
     {
         std::lock_guard lock(_stateMutex);
@@ -335,6 +362,7 @@ void SonyDevice::setSpeakToChat(bool enabled) {
 
 void SonyDevice::setAdaptiveVolume(bool enabled) {
     if (!_protocol) return;
+    requireCapability(_capabilities.adaptiveVolume, "Adaptive volume");
     _protocol->setAdaptiveVolume(enabled);
     {
         std::lock_guard lock(_stateMutex);

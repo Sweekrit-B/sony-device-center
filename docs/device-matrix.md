@@ -47,7 +47,7 @@ This document tracks hardware-level verification and protocol capability support
 - Subtypes for dual battery channels (left, right) and charging case.
 - Dynamic ANC and 20-step Ambient sound level control (`0x66` / `0x67` / `0x68`).
 - 5-band graphic equalizer with Clear Bass (`0x56` / `0x57` / `0x58`).
-- WH-1000XM6 uses equalizer subtype `0x04`, ten raw band values (0–12), and no Clear Bass. The Qt app and CLI support it; the legacy ImGui client does not.
+- WH-1000XM6 uses equalizer subtype `0x04`, ten raw band values (0–12), and no Clear Bass. The Qt app and CLI support it.
 - DSEE Extreme toggle (`0xe6` / `0xe7` / `0xe8`).
 - Speak-to-Chat toggle (`0xf6` / `0xf7` / `0xf8`).
 - Auto Power-Off configuration (`0x26` / `0x27` / `0x28`).

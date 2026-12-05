@@ -132,7 +132,7 @@ TEST_CASE("DeviceProfileRegistry: string conversions", "[protocol][profile]")
 //
 // The desktop controller used to carry its own copy of this mapping, off by one
 // with bass and treble swapped. These pin the values against the
-// reverse-engineered reference in Client/Constants.h so a second copy cannot
+// reverse-engineered reference (formerly the legacy client's Constants.h) so a second copy cannot
 // drift again.
 #include "sony/protocol/EqualizerPresets.h"
 

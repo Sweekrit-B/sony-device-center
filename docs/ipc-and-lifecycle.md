@@ -2,7 +2,7 @@
 
 The current applications use `sony-transport` for platform Bluetooth,
 `sony-protocol` for framing/session/commands, and `sony-core` for device state,
-connection policy, and IPC. The legacy ImGui and Swift clients remain separate.
+connection policy, and IPC.
 
 ## Ownership and recovery
 

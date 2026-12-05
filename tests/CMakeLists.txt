@@ -38,7 +38,7 @@ if(NOT TARGET sony-core)
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../libs/sony-core" "${CMAKE_CURRENT_BINARY_DIR}/libs/sony-core")
 endif()
 
-set(SONYBRIDGE_CLIENT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Client")
+set(SONY_NATIVE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../libs/sony-transport/src/native")
 
 add_executable(sony-protocol-tests
     protocol/FrameCodecTests.cpp
@@ -46,19 +46,11 @@ add_executable(sony-protocol-tests
     protocol/ProtocolV1Tests.cpp
     protocol/ProtocolV2Tests.cpp
     protocol/DeviceProfileTests.cpp
-    protocol/CapabilityDiscoveryTests.cpp
     protocol/DeviceStateTests.cpp
     protocol/DeviceEventDispatcherTests.cpp
     protocol/SonyErrorTests.cpp
-    protocol/CommandSerializerTests.cpp
-    protocol/BluetoothWrapperTests.cpp
-    "${SONYBRIDGE_CLIENT_DIR}/CommandSerializer.cpp"
-    "${SONYBRIDGE_CLIENT_DIR}/ByteMagic.cpp"
-    "${SONYBRIDGE_CLIENT_DIR}/BluetoothWrapper.cpp"
-    "${SONYBRIDGE_CLIENT_DIR}/Headphones.cpp"
 )
 target_compile_features(sony-protocol-tests PRIVATE cxx_std_20)
-target_include_directories(sony-protocol-tests PRIVATE "${SONYBRIDGE_CLIENT_DIR}")
 target_link_libraries(sony-protocol-tests PRIVATE Catch2::Catch2WithMain Threads::Threads sony-transport sony-protocol)
 catch_discover_tests(sony-protocol-tests PROPERTIES TIMEOUT 10)
 
@@ -67,15 +59,12 @@ add_executable(sony-transport-tests
     transport/TransportAdapterTests.cpp
     transport/LoggerTests.cpp
     transport/SonyDeviceFilterTests.cpp
-    "${SONYBRIDGE_CLIENT_DIR}/CommandSerializer.cpp"
-    "${SONYBRIDGE_CLIENT_DIR}/ByteMagic.cpp"
-    "${SONYBRIDGE_CLIENT_DIR}/BluetoothWrapper.cpp"
 )
 target_compile_features(sony-transport-tests PRIVATE cxx_std_20)
 if(APPLE)
     target_sources(sony-transport-tests PRIVATE transport/MacOSBluetoothLifecycleTests.mm)
 endif()
-target_include_directories(sony-transport-tests PRIVATE "${SONYBRIDGE_CLIENT_DIR}")
+target_include_directories(sony-transport-tests PRIVATE "${SONY_NATIVE_DIR}")
 target_link_libraries(sony-transport-tests PRIVATE Catch2::Catch2WithMain Threads::Threads sony-transport sony-protocol)
 catch_discover_tests(sony-transport-tests PROPERTIES TIMEOUT 10)
 
@@ -107,10 +96,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     if(NATIVE_DBUS_FOUND AND NATIVE_BLUETOOTH_LIB)
         add_executable(sony-linux-socket-tests
             transport/LinuxBluetoothConnectorTests.cpp
-            "${SONYBRIDGE_CLIENT_DIR}/linux/LinuxBluetoothConnector.cpp")
+            "${SONY_NATIVE_DIR}/linux/LinuxBluetoothConnector.cpp")
         target_compile_features(sony-linux-socket-tests PRIVATE cxx_std_20)
         target_include_directories(sony-linux-socket-tests PRIVATE
-            "${SONYBRIDGE_CLIENT_DIR}" ${NATIVE_DBUS_INCLUDE_DIRS})
+            "${SONY_NATIVE_DIR}" ${NATIVE_DBUS_INCLUDE_DIRS})
         target_link_libraries(sony-linux-socket-tests PRIVATE ${NATIVE_BLUETOOTH_LIB})
         target_link_options(sony-linux-socket-tests PRIVATE
             "-Wl,--wrap=socket,--wrap=connect,--wrap=setsockopt")

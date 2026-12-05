@@ -61,7 +61,12 @@ DeviceBackend::Json DeviceBackend::request(const std::string& method, const Json
     }
     return response.at("data");
 }
-void DeviceBackend::publish() { emit snapshotReady(QByteArray::fromStdString(request("snapshot").dump()), _generation); }
+void DeviceBackend::publish() { emitSnapshot(request("snapshot")); }
+void DeviceBackend::emitSnapshot(Json data) {
+    // The GUI shows whether it talks to sonyd or owns the connection itself.
+    data["transport"] = _usingIpc ? "IPC" : "Direct";
+    emit snapshotReady(QByteArray::fromStdString(data.dump()), _generation);
+}
 void DeviceBackend::subscribe() {
     if (!_service) return;
     auto* device = _service->activeDevice();
@@ -92,9 +97,9 @@ void DeviceBackend::command(QByteArray bytes, quint64 generation) {
     if (_stopped || _stopRequested) return;
     try {
         const auto cmd = Json::parse(bytes.toStdString());
-        const auto data = request(cmd.at("method").get<std::string>(), cmd.value("params",Json::object()));
+        auto data = request(cmd.at("method").get<std::string>(), cmd.value("params",Json::object()));
         subscribe();
-        emit snapshotReady(QByteArray::fromStdString(data.dump()), _generation);
+        emitSnapshot(std::move(data));
     } catch (const std::exception& ex) { emit error(QString::fromUtf8(ex.what()), _generation); }
     emit completed(_generation);
 }

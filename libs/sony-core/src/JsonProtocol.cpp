@@ -11,7 +11,6 @@ int integer(const Json& params, const char* name, int lo, int hi) {
         throw std::invalid_argument(std::string(name) + " is out of range");
     return v.get<int>();
 }
-void supported(bool yes) { if (!yes) throw SonyException(SonyErrorCode::Unsupported, "Feature not supported by this device"); }
 }
 Json JsonProtocol::snapshot(IDeviceService& service) {
     const bool connected = service.isConnected();
@@ -77,19 +76,17 @@ Json JsonProtocol::execute(const Json& request, IDeviceService& service) {
         else {
             auto* dev = service.activeDevice();
             if (!dev || !service.isConnected()) throw SonyException(SonyErrorCode::Disconnected, "Headphones are disconnected; wait for reconnection");
-            const auto& c = dev->capabilities();
-            if (method == "anc") { supported(c.noiseCancelling); dev->setAnc(params.at("enabled").get<bool>()); }
+            // SonyDevice rejects features the device does not support.
+            if (method == "anc") { dev->setAnc(params.at("enabled").get<bool>()); }
             else if (method == "ambient") {
-                supported(c.ambientSound); const bool voice = params.value("focusOnVoice", false);
-                if (voice) supported(c.focusOnVoice);
-                dev->setAmbient(integer(params, "level", 1, 20), voice);
+                dev->setAmbient(integer(params, "level", 1, 20), params.value("focusOnVoice", false));
             } else if (method == "eqPreset") {
-                supported(c.equalizer); const int preset = integer(params, "preset", 0, 255);
+                const int preset = integer(params, "preset", 0, 255);
                 if (protocol::equalizerPresetId(preset).empty()) throw std::invalid_argument("Unknown equalizer preset");
                 dev->setEqualizerPreset(preset);
             } else if (method == "eqCustom") {
-                supported(c.equalizer); const auto& values = params.at("bands");
-                if (c.tenBandEqualizer) {
+                const auto& values = params.at("bands");
+                if (dev->capabilities().tenBandEqualizer) {
                     // 10-band devices (e.g. WH-1000XM6) have no separate
                     // Clear Bass slot; "bands" carries all ten raw device
                     // values directly (0-12, see issue #10).
@@ -103,10 +100,10 @@ Json JsonProtocol::execute(const Json& request, IDeviceService& service) {
                     for (size_t i=0; i<5; ++i) bands[i] = integer(Json{{"value",values[i]}}, "value", -10, 10);
                     dev->setEqualizerCustom(integer(params, "clearBass", -10, 10), bands);
                 }
-            } else if (method == "dsee") { supported(c.dsee); dev->setDsee(params.at("enabled").get<bool>()); }
-            else if (method == "speakToChat") { supported(c.speakToChat); dev->setSpeakToChat(params.at("enabled").get<bool>()); }
-            else if (method == "adaptiveVolume") { supported(c.adaptiveVolume); dev->setAdaptiveVolume(params.at("enabled").get<bool>()); }
-            else if (method == "autoPowerOff") { supported(c.autoPowerOff); dev->setAutoPowerOff(integer(params, "index", 0, 5)); }
+            } else if (method == "dsee") { dev->setDsee(params.at("enabled").get<bool>()); }
+            else if (method == "speakToChat") { dev->setSpeakToChat(params.at("enabled").get<bool>()); }
+            else if (method == "adaptiveVolume") { dev->setAdaptiveVolume(params.at("enabled").get<bool>()); }
+            else if (method == "autoPowerOff") { dev->setAutoPowerOff(integer(params, "index", 0, 5)); }
             else throw std::invalid_argument("Unknown method: " + method);
             data = snapshot(service);
         }

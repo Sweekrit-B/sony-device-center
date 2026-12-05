@@ -2,7 +2,6 @@
 #include "DeviceBackend.h"
 #include <QJsonDocument>
 #include <QJsonArray>
-#include "I18nManager.h"
 #include "sony/core/DeviceService.h"
 #include "sony/core/IpcProtocol.h"
 #include "sony/protocol/DeviceProfileRegistry.h"
@@ -27,8 +26,6 @@ namespace sony::devicecenter {
 
 DeviceCenterController::DeviceCenterController(QObject* parent, std::shared_ptr<core::IDeviceService> service)
     : QObject(parent) {
-    QSettings settings("SonyBridge", "SonyDeviceCenter");
-    _currentLanguage = settings.value("language", "en").toString();
     _backend = new DeviceBackend(std::move(service));
     _backend->moveToThread(&_worker);
     connect(&_worker, &QThread::started, _backend, &DeviceBackend::start);
@@ -97,6 +94,10 @@ void DeviceCenterController::_applySnapshot(const QByteArray& data) {
     _dsee = s.value("dsee").toBool(); _speakToChat = s.value("speakToChat").toBool();
     _adaptiveVolume = s.value("adaptiveVolume").toBool(); _autoPowerOff = s.value("autoPowerOff").toInt();
     _codec = _connected && valid("codec") ? s.value("codec").toString("Unknown") : "Unknown";
+    const auto transport = s.value("transport").toString();
+    const auto protocol = s.value("protocol").toString();
+    if (!transport.isEmpty())
+        _linkLabel = _connected && (protocol == "V1" || protocol == "V2") ? transport + " · RFCOMM " + protocol : transport;
     emit stateChanged(); emit capabilitiesChanged();
 }
 
@@ -231,27 +232,6 @@ void DeviceCenterController::setAutostart(bool enable) {
 
 QString DeviceCenterController::appVersion() const {
     return QCoreApplication::applicationVersion();
-}
-
-QString DeviceCenterController::currentLanguage() const {
-    return _currentLanguage;
-}
-
-QVariantList DeviceCenterController::availableLanguages() const {
-    return I18nManager::instance().availableLanguages();
-}
-
-void DeviceCenterController::setLanguage(const QString& langCode) {
-    if (_currentLanguage != langCode) {
-        _currentLanguage = langCode;
-        QSettings settings("SonyBridge", "SonyDeviceCenter");
-        settings.setValue("language", langCode);
-        emit languageChanged();
-    }
-}
-
-QString DeviceCenterController::t(const QString& key) const {
-    return I18nManager::instance().translate(key, _currentLanguage);
 }
 
 void DeviceCenterController::openUrl(const QString& url) {

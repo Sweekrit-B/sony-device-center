@@ -1,8 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
-#include "sony/protocol/SonyError.h"
+#include "sony/transport/SonyError.h"
 #include <string>
 
-using namespace sony::protocol;
+using namespace sony;
 
 TEST_CASE("SonyErrorCode to_string conversion", "[error]") {
     CHECK(to_string(SonyErrorCode::Timeout) == "Timeout");

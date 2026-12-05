@@ -22,6 +22,7 @@ class DeviceCenterController : public QObject {
     Q_PROPERTY(QString lastError READ lastError NOTIFY stateChanged)
     Q_PROPERTY(QString connectionState READ connectionState NOTIFY stateChanged)
     Q_PROPERTY(QString codec READ codec NOTIFY stateChanged)
+    Q_PROPERTY(QString linkLabel READ linkLabel NOTIFY stateChanged)
     Q_PROPERTY(QVariantMap featureStatus READ featureStatus NOTIFY stateChanged)
     Q_PROPERTY(QString deviceName READ deviceName NOTIFY stateChanged)
     Q_PROPERTY(QString deviceAddress READ deviceAddress NOTIFY stateChanged)
@@ -57,8 +58,6 @@ class DeviceCenterController : public QObject {
 
     Q_PROPERTY(bool autostart READ autostart WRITE setAutostart NOTIFY autostartChanged)
     Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
-    Q_PROPERTY(QString currentLanguage READ currentLanguage WRITE setLanguage NOTIFY languageChanged)
-    Q_PROPERTY(QVariantList availableLanguages READ availableLanguages CONSTANT)
 
 public:
     explicit DeviceCenterController(QObject* parent = nullptr, std::shared_ptr<core::IDeviceService> service = {});
@@ -68,6 +67,7 @@ public:
     QString lastError() const { return _lastError; }
     QString connectionState() const { return _connectionState; }
     QString codec() const { return _codec; }
+    QString linkLabel() const { return _linkLabel; }
     QVariantMap featureStatus() const { return _features; }
     Q_INVOKABLE void clearError() { _lastError.clear(); emit stateChanged(); }
     [[nodiscard]] QString deviceName() const;
@@ -104,8 +104,6 @@ public:
 
     [[nodiscard]] bool autostart() const;
     [[nodiscard]] QString appVersion() const;
-    [[nodiscard]] QString currentLanguage() const;
-    [[nodiscard]] QVariantList availableLanguages() const;
 
     Q_INVOKABLE void setAnc(bool enabled);
     Q_INVOKABLE void setAmbient(int level, bool focusOnVoice = false);
@@ -118,8 +116,6 @@ public:
     Q_INVOKABLE void setAutoPowerOff(int index);
 
     Q_INVOKABLE void setAutostart(bool enable);
-    Q_INVOKABLE void setLanguage(const QString& langCode);
-    Q_INVOKABLE QString t(const QString& key) const;
     Q_INVOKABLE void openUrl(const QString& url);
 
     Q_INVOKABLE void connectDevice(const QString& address, const QString& name = "");
@@ -131,7 +127,6 @@ signals:
     void capabilitiesChanged();
     void pairedDevicesChanged();
     void autostartChanged();
-    void languageChanged();
 
 private:
     void _applySnapshot(const QByteArray& data);
@@ -141,6 +136,7 @@ private:
     quint64 _generation{0};
     bool _busy{true};
     QString _lastError, _connectionState{"searching"}, _codec{"Unknown"};
+    QString _linkLabel{"Starting"};
     QVariantMap _features;
     QJsonObject _capabilities;
 
@@ -165,7 +161,6 @@ private:
     bool _adaptiveVolume{false};
     int _autoPowerOff{0};
     QVariantList _pairedDevices;
-    QString _currentLanguage{"en"};
 
 };
 

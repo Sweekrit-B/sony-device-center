@@ -2,6 +2,8 @@
 #include "sony/core/JsonProtocol.h"
 #include "sony/protocol/EqualizerPresets.h"
 #include <algorithm>
+#include <charconv>
+#include <optional>
 #include <sstream>
 
 namespace sony::core {
@@ -41,6 +43,32 @@ int parsePresetName(std::string_view name) {
 
 std::string presetToString(int preset) {
     return protocol::equalizerPresetName(preset);
+}
+
+std::optional<int> parseInt(const std::string& text) {
+    int value{};
+    const auto* end = text.data() + text.size();
+    auto [ptr, ec] = std::from_chars(text.data(), end, value);
+    if (ec != std::errc{} || ptr != end) return std::nullopt;
+    return value;
+}
+
+// "on", "auto" or no argument enable; "off" disables; anything else is an error.
+std::optional<bool> parseSwitch(const std::vector<std::string>& args) {
+    if (args.empty()) return true;
+    auto arg = toLower(args[0]);
+    if (arg == "on" || arg == "auto") return true;
+    if (arg == "off") return false;
+    return std::nullopt;
+}
+
+// Text write commands go through JsonProtocol so sonyctl and the GUI share
+// one set of argument range and device capability checks.
+IpcResponse executeJson(IDeviceService& service, const char* method, JsonProtocol::Json params, std::string okMessage) {
+    auto reply = JsonProtocol::execute({{"version", JsonProtocol::Version}, {"id", 0},
+                                        {"method", method}, {"params", std::move(params)}}, service);
+    if (reply.value("ok", false)) return {true, std::move(okMessage), {}};
+    return {false, reply["error"].value("message", std::string("Command failed")), {}};
 }
 
 } // namespace
@@ -229,35 +257,23 @@ IpcResponse IpcProtocol::execute(const IpcCommand& cmd, IDeviceService& service)
         }
 
         case IpcCommandType::Anc: {
-            bool on = true;
-            if (!cmd.args.empty() && toLower(cmd.args[0]) == "off") {
-                on = false;
-            }
-            dev->setAnc(on);
-            resp.success = true;
-            resp.message = on ? "ANC enabled" : "ANC disabled";
-            return resp;
+            auto on = parseSwitch(cmd.args);
+            if (!on) return {false, "Expected on or off", {}};
+            return executeJson(service, "anc", {{"enabled", *on}}, *on ? "ANC enabled" : "ANC disabled");
         }
 
         case IpcCommandType::Ambient: {
             if (!cmd.args.empty() && toLower(cmd.args[0]) == "off") {
-                dev->setAnc(false);
-                resp.success = true;
-                resp.message = "Ambient sound disabled";
-                return resp;
+                return executeJson(service, "anc", {{"enabled", false}}, "Ambient sound disabled");
             }
             int level = 10;
             if (!cmd.args.empty()) {
-                try {
-                    level = std::clamp(std::stoi(cmd.args[0]), 1, 20);
-                } catch (...) {
-                    level = 10;
-                }
+                auto parsed = parseInt(cmd.args[0]);
+                if (!parsed) return {false, "Expected an ambient level 1-20 or off", {}};
+                level = *parsed;
             }
-            dev->setAmbient(level, false);
-            resp.success = true;
-            resp.message = "Ambient sound set to level " + std::to_string(level);
-            return resp;
+            return executeJson(service, "ambient", {{"level", level}},
+                               "Ambient sound set to level " + std::to_string(level));
         }
 
         case IpcCommandType::EqGet: {
@@ -289,15 +305,19 @@ IpcResponse IpcProtocol::execute(const IpcCommand& cmd, IDeviceService& service)
                 resp.message = "Unknown preset: " + presetName;
                 return resp;
             }
-            dev->setEqualizerPreset(preset);
-            resp.success = true;
-            resp.message = "Equalizer set to preset " + presetToString(preset);
-            return resp;
+            return executeJson(service, "eqPreset", {{"preset", preset}},
+                               "Equalizer set to preset " + presetToString(preset));
         }
 
         case IpcCommandType::EqCustom: {
             size_t startIdx = (!cmd.args.empty() && toLower(cmd.args[0]) == "custom") ? 1 : 0;
-
+            std::vector<int> values;
+            for (size_t i = startIdx; i < cmd.args.size(); ++i) {
+                auto parsed = parseInt(cmd.args[i]);
+                if (!parsed) return {false, "Expected a number: " + cmd.args[i], {}};
+                values.push_back(*parsed);
+            }
+            JsonProtocol::Json params;
             if (dev->capabilities().tenBandEqualizer) {
                 // 10-band devices (e.g. WH-1000XM6) have no separate Clear
                 // Bass slot: args are the 10 raw band values directly,
@@ -305,63 +325,31 @@ IpcResponse IpcProtocol::execute(const IpcCommand& cmd, IDeviceService& service)
                 // this scale hasn't been reverse-engineered, so all 10 must
                 // be given explicitly rather than defaulting unset ones to
                 // an unverified "flat" value -- see issue #10.
-                if (cmd.args.size() < startIdx + 10) {
-                    resp.success = false;
-                    resp.message = "This device has a 10-band equalizer with no Clear Bass "
-                                    "control: eq custom <b1> ... <b10> (raw 0-12 each)";
-                    return resp;
+                if (values.size() != 10) {
+                    return {false, "This device has a 10-band equalizer with no Clear Bass "
+                                   "control: eq custom <b1> ... <b10> (raw 0-12 each)", {}};
                 }
-                std::vector<int> bands(10, 0);
-                for (size_t i = 0; i < 10; ++i) {
-                    try {
-                        bands[i] = std::clamp(std::stoi(cmd.args[startIdx + i]), 0, 12);
-                    } catch (...) {}
-                }
-                dev->setEqualizerCustom(0, bands);
+                params = {{"bands", values}};
             } else {
-                // args: [custom, clearBass, b1, b2, b3, b4, b5] or [clearBass, b1..b5]
-                int clearBass = 0;
-                std::vector<int> bands(5, 0);
-                if (cmd.args.size() > startIdx) {
-                    try {
-                        clearBass = std::clamp(std::stoi(cmd.args[startIdx]), -10, 10);
-                    } catch (...) {}
+                if (values.size() != 6) {
+                    return {false, "Usage: eq custom <clearBass> <b1> ... <b5> (-10..10 each)", {}};
                 }
-                for (size_t i = 0; i < 5 && startIdx + 1 + i < cmd.args.size(); ++i) {
-                    try {
-                        bands[i] = std::clamp(std::stoi(cmd.args[startIdx + 1 + i]), -10, 10);
-                    } catch (...) {}
-                }
-                dev->setEqualizerCustom(clearBass, bands);
+                params = {{"clearBass", values[0]}, {"bands", std::vector<int>(values.begin() + 1, values.end())}};
             }
-            resp.success = true;
-            resp.message = "Custom EQ applied";
-            return resp;
+            return executeJson(service, "eqCustom", std::move(params), "Custom EQ applied");
         }
 
         case IpcCommandType::Dsee: {
-            bool on = true;
-            if (!cmd.args.empty()) {
-                auto arg = toLower(cmd.args[0]);
-                if (arg == "off") on = false;
-            }
-            dev->setDsee(on);
-            resp.success = true;
-            resp.message = on ? "DSEE enabled" : "DSEE disabled";
-            return resp;
+            auto on = parseSwitch(cmd.args);
+            if (!on) return {false, "Expected on, off or auto", {}};
+            return executeJson(service, "dsee", {{"enabled", *on}}, *on ? "DSEE enabled" : "DSEE disabled");
         }
 
         case IpcCommandType::AutoPowerOff: {
-            int idx = 0;
-            if (!cmd.args.empty()) {
-                try {
-                    idx = std::clamp(std::stoi(cmd.args[0]), 0, 5);
-                } catch (...) {}
-            }
-            dev->setAutoPowerOff(idx);
-            resp.success = true;
-            resp.message = "Auto power off set to index " + std::to_string(idx);
-            return resp;
+            auto idx = cmd.args.empty() ? std::nullopt : parseInt(cmd.args[0]);
+            if (!idx) return {false, "Expected an auto power off index 0-5", {}};
+            return executeJson(service, "autoPowerOff", {{"index", *idx}},
+                               "Auto power off set to index " + std::to_string(*idx));
         }
 
         case IpcCommandType::Status: {

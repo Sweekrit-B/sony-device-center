@@ -4,8 +4,8 @@
 #include <algorithm>
 #include <chrono>
 
-// Byte layouts below match Client/CommandSerializer.cpp (the legacy client,
-// exercised on WH-1000XM3 hardware for years) and Gadgetbridge's
+// Byte layouts below match the legacy client's CommandSerializer.cpp (removed;
+// see git history, exercised on WH-1000XM3 hardware for years) and Gadgetbridge's
 // SonyProtocolImplV1. Every GET was additionally replayed against a
 // WH-1000XM4 on firmware 3.0.1 before being trusted here.
 //

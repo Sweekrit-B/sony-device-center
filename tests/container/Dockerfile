@@ -2,7 +2,7 @@ FROM docker.io/library/ubuntu:24.04
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     build-essential ca-certificates cmake curl ninja-build pkg-config python3 \
-    libbluetooth-dev libdbus-1-dev libglfw3-dev libgl1-mesa-dev \
+    libbluetooth-dev libdbus-1-dev libgl1-mesa-dev \
     qt6-base-dev qt6-declarative-dev \
     qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates \
     qml6-module-qtquick-layouts qml6-module-qtquick-shapes qml6-module-qtquick-window \

@@ -32,8 +32,6 @@ add_executable(sony-device-center
     src/DeviceBackend.cpp
     include/DeviceBackend.h
     include/DeviceCenterController.h
-    src/I18nManager.cpp
-    include/I18nManager.h
     qml.qrc
 )
 
@@ -67,7 +65,7 @@ target_link_libraries(sony-device-center
 if(NOT APPLE)
     add_custom_command(TARGET sony-device-center POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory
-            "${CMAKE_CURRENT_SOURCE_DIR}/../../Client/resources/devices"
+            "${CMAKE_CURRENT_SOURCE_DIR}/resources/devices"
             "$<TARGET_FILE_DIR:sony-device-center>/resources/devices"
         COMMENT "Copying device hero assets for device-center")
 endif()
@@ -145,8 +143,7 @@ if(BUILD_TESTING)
         add_executable(sony-ui-tests
             ../../tests/ui/DeviceControllerTests.cpp
             src/DeviceCenterController.cpp include/DeviceCenterController.h
-            src/DeviceBackend.cpp include/DeviceBackend.h
-            src/I18nManager.cpp include/I18nManager.h)
+            src/DeviceBackend.cpp include/DeviceBackend.h)
         target_include_directories(sony-ui-tests PRIVATE include)
         target_compile_definitions(sony-ui-tests PRIVATE SONY_DEVICE_CENTER_VERSION="${SonyDeviceCenter_VERSION}")
         target_link_libraries(sony-ui-tests PRIVATE Qt6::Test Qt6::Gui sony-core)

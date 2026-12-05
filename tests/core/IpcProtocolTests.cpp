@@ -265,6 +265,24 @@ TEST_CASE("IpcProtocol execution through DeviceService", "[core][ipc]") {
         CHECK_FALSE(service.isConnected());
     }
 
+    SECTION("malformed arguments are rejected instead of becoming a setting") {
+        service.connect(DeviceAddress("11:22:33:44:55:66"), "WH-1000XM5");
+        REQUIRE(service.isConnected());
+        REQUIRE(IpcProtocol::execute(IpcProtocol::parseCommand("apo 3"), service).success);
+        REQUIRE(IpcProtocol::execute(IpcProtocol::parseCommand("eq custom 5 1 2 3 4 5"), service).success);
+
+        for (const auto* line : {"apo foo", "apo", "apo 9", "anc maybe", "dsee yes", "ambient loud",
+                                 "ambient 25", "eq custom 5 abc 2 3 4 5", "eq custom 3", "eq custom 11 0 0 0 0 0"}) {
+            INFO(line);
+            CHECK_FALSE(IpcProtocol::execute(IpcProtocol::parseCommand(line), service).success);
+        }
+        CHECK(service.snapshot()->autoPowerOff == 3);
+        CHECK(service.snapshot()->equalizer.clearBass == 5);
+        CHECK(service.snapshot()->equalizer.bands == std::vector<int>{1, 2, 3, 4, 5});
+
+        service.disconnect();
+    }
+
     SECTION("WH-1000XM6 uses the 10-band equalizer, not Clear Bass") {
         service.connect(DeviceAddress("11:22:33:44:55:66"), "WH-1000XM6");
         REQUIRE(service.isConnected());

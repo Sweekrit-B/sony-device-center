@@ -72,7 +72,7 @@ no hardware verification or release publication is implied by the automated test
   Windows connector lists only connected devices and leaves the hints unknown. `SonyDeviceDiscovery`
   keeps a device only when its address prefix (OUI) or its name identifies Sony.
   A renamed device with an address outside the OUI table disappears. Run
-  `update_sony_ouis.py` to update the table. Bound the D-Bus calls, and read the
+  `tools/update_sony_ouis.py` to update the table. Bound the D-Bus calls, and read the
   repeated properties in one snapshot.
 - **Notification/polling efficiency.** Direct sessions consume notifications;
   daemon clients poll cached snapshots once per second. Add IPC subscriptions only

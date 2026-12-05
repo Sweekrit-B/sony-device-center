@@ -8,6 +8,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "sony/core/DeviceService.h"
+#include "sony/core/IpcProtocol.h"
+#include "sony/core/JsonProtocol.h"
 #include "sony/core/SonyDevice.h"
 #include "sony/protocol/FrameCodec.h"
 #include "sony/transport/FakeTransport.h"
@@ -127,4 +129,28 @@ TEST_CASE("A known V2 device still selects the V2 command set",
 
     REQUIRE(service.activeDevice() != nullptr);
     CHECK(service.activeDevice()->protocolVersion() == SonyProtocolVersion::V2);
+}
+
+TEST_CASE("Unsupported features are refused for both sonyctl and the GUI protocol",
+          "[core][protocol][v1][regression]") {
+    // An unrecognised name falls back to V1 with no capabilities. The text
+    // protocol used to skip the capability check that the JSON one applied,
+    // so `sonyctl anc on` wrote to a device the GUI refused to touch.
+    auto transport = makeTransport();
+    DeviceService service(transport, nullptr);
+    service.connect(DeviceAddress("11:22:33:44:55:66"), "Some Unknown Headset");
+    REQUIRE(service.isConnected());
+    const auto writesBefore = transport->opcodes.size();
+
+    for (const auto* line : {"anc on", "anc off", "ambient 5", "eq preset bass-boost",
+                             "eq custom 0 0 0 0 0 0", "dsee on", "apo 1"}) {
+        INFO(line);
+        auto resp = IpcProtocol::execute(IpcProtocol::parseCommand(line), service);
+        CHECK_FALSE(resp.success);
+        CHECK(resp.message.find("not supported") != std::string::npos);
+    }
+    auto json = JsonProtocol::execute({{"version", JsonProtocol::Version}, {"id", 1}, {"method", "anc"},
+                                       {"params", {{"enabled", true}}}}, service);
+    CHECK(json["error"]["code"] == "Unsupported");
+    CHECK(transport->opcodes.size() == writesBefore);
 }

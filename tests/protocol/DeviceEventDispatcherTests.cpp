@@ -2,30 +2,12 @@
 #include "sony/protocol/DeviceEventDispatcher.h"
 #include "sony/protocol/DeviceEvents.h"
 #include "sony/protocol/DeviceState.h"
-#include "Headphones.h"
-#include "BluetoothWrapper.h"
-#include "CommandSerializer.h"
 
 #include <atomic>
 #include <thread>
 #include <vector>
 
 using namespace sony::protocol;
-
-namespace {
-
-class DummyConnector final : public IBluetoothConnector {
-public:
-    int send(char* /*buf*/, size_t len) override { return static_cast<int>(len); }
-    int recv(char* /*buf*/, size_t /*len*/) override { return 0; }
-    void connect(const std::string&) override {}
-    void disconnect() noexcept override {}
-    bool isConnected() noexcept override { return true; }
-    std::vector<BluetoothDevice> getConnectedDevices() override { return {}; }
-    SonyProtocolVersion getProtocolVersion() noexcept override { return SonyProtocolVersion::V2; }
-};
-
-} // namespace
 
 TEST_CASE("DeviceEventDispatcher manual dispatch and listener unregistration", "[events]") {
     DeviceEventDispatcher dispatcher;
@@ -220,49 +202,6 @@ TEST_CASE("DeviceEventDispatcher parses 10-band equalizer notifications (WH-1000
     CHECK(receivedEq.preset == 0x20);
     CHECK(receivedEq.clearBass == 0);
     CHECK(receivedEq.bands == std::vector<int>{0, 4, 8, 9, 7, 5, 7, 9, 6, 4});
-}
-
-TEST_CASE("Headphones event-driven integration", "[events]") {
-    auto connector = std::make_unique<DummyConnector>();
-    BluetoothWrapper conn(std::move(connector));
-    Headphones hp(conn);
-
-    int stateChangeCount = 0;
-    DeviceStateSnapshot lastSnap;
-    hp.onStateChanged([&](const DeviceStateChanged& evt) {
-        stateChangeCount++;
-        lastSnap = evt.state;
-    });
-
-    int batteryChangeCount = 0;
-    hp.onBatteryChanged([&](const BatteryChanged&) {
-        batteryChangeCount++;
-    });
-
-    int ncChangeCount = 0;
-    hp.onNoiseControlChanged([&](const NoiseControlChanged&) {
-        ncChangeCount++;
-    });
-
-    // Feed unsolicited battery notification via handleNotification
-    std::vector<uint8_t> batNtf = {0x25, 0x00, 78, 1};
-    bool handled = hp.handleNotification(batNtf);
-    CHECK(handled);
-    CHECK(batteryChangeCount == 1);
-    CHECK(stateChangeCount == 1);
-    CHECK(hp.getBatteryLevel() == 78);
-    CHECK(hp.isBatteryCharging());
-    CHECK(lastSnap->battery.main.value() == 78);
-
-    // Feed unsolicited ambient notification
-    std::vector<uint8_t> ncNtf = {0x67, 0x17, 0x01, 0x01, 0x01, 0x01, 16};
-    handled = hp.handleNotification(ncNtf);
-    CHECK(handled);
-    CHECK(ncChangeCount == 1);
-    CHECK(stateChangeCount == 2);
-    CHECK(hp.getAmbientSoundControl());
-    CHECK(hp.getAsmLevel() == 16);
-    CHECK(hp.getFocusOnVoice());
 }
 
 TEST_CASE("DeviceEventDispatcher concurrency and reentrancy safety", "[events][concurrency]") {

@@ -29,17 +29,17 @@ merging, closing issues, or claiming a fix is released.
 | `libs/sony-transport/` | Transport adapters, discovery, Sony candidate filter |
 | `libs/sony-protocol/` | Frames, sessions, V1/V2 commands, device profiles |
 | `libs/sony-core/` | Device service, state, reconnect policy, JSON and Unix IPC |
-| `Client/` | Legacy clients and native Bluetooth connectors still used by adapters |
+| `libs/sony-transport/src/native/` | Native per-platform Bluetooth connectors behind `IBluetoothConnector` |
 | `tests/` | Catch2 protocol/transport/core tests, Qt tests, packaging tests |
 | `packaging/macos/` | Qt deployment, DMG, signing, notarization, verification |
 | `.github/workflows/cmake.yml` | Current Linux/Windows/macOS test matrix and sanitizers |
 | `.github/workflows/release.yml` | Release packaging and optional macOS signing |
 
 Read [IPC and lifecycle](docs/ipc-and-lifecycle.md), [packaging](packaging/README.md),
-and the code relevant to the task. `docs/architecture-current.md` records the
-**legacy migration baseline**, despite its name. Its statements that there is no
-root build, Qt app, or separate SDK are historical. The legacy Xcode project and
-`xcodebuild.yml` are not the normal build path for the modern Qt application.
+and the code relevant to the task. `docs/architecture-legacy-baseline.md` records the
+**legacy migration baseline**. Its statements that there is no
+root build, Qt app, or separate SDK are historical. The legacy ImGui and Swift
+clients it describes were removed; they remain in git history.
 
 Some documentation/help text still describes only five EQ bands or NSIS packages.
 Current code supports the XM6 ten-band path, and release CI builds Windows MSI
@@ -51,7 +51,6 @@ Run from the repository root. Install Xcode Command Line Tools if missing
 (`xcode-select --install`), and have Homebrew available.
 
 ```sh
-git submodule update --init --recursive
 brew install cmake ninja qt@6 pipx
 pipx install dmgbuild
 export PATH="${PIPX_BIN_DIR:-$HOME/.local/bin}:$(brew --prefix qt@6)/bin:$PATH"
@@ -69,8 +68,7 @@ open build-macos/apps/device-center/sony-device-center.app
 
 - `SONY_REQUIRE_QT=ON` prevents a misleading successful build that skipped the GUI.
 - Catch2 3 is used if installed; otherwise CMake downloads pinned Catch2 3.8.1.
-  Initial configuration may need network access. Initialize the ImGui submodule
-  even when concentrating on the modern application.
+  Initial configuration may need network access.
 - Use a separate build directory when changing compiler, architecture, Qt, or
   sanitizer configuration. Start with the Mac's native architecture.
 - Homebrew Qt supplies the host architecture. Universal `arm64;x86_64` builds
@@ -128,7 +126,7 @@ can affect reproduction and should be recorded.
 
 For a hang, capture the affected process stack with Activity Monitor's Sample
 Process or macOS `sample`, alongside verbose logs. Existing macOS concerns are
-in `Client/macos/MacOSBluetoothConnector.mm`: early promise resolution after
+in `libs/sony-transport/src/native/macos/MacOSBluetoothConnector.mm`: early promise resolution after
 async open, synchronous open/write, ignored native write status, and delayed
 run-loop servicing. Issues #46/#47 remain relevant; a packaging success does
 not establish that these paths work on hardware.

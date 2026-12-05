@@ -523,13 +523,11 @@ MigrationBackup/
 .ionide/
 
 # End of https://www.toptal.com/developers/gitignore/api/c++,visualstudio,python
-Client/imgui.ini
 
 # vscode
 .vscode/
 
 # linux build
-Client/linux/sonyheadphonesclient.build/
 
 # CPack and packaging artifacts
 _CPack_Packages/
@@ -540,7 +538,7 @@ CPackSourceConfig.cmake
 *.dmg
 *.msi
 *.AppImage
-Client/resources/devices/output/
+apps/device-center/resources/devices/output/
 
 
 # Local instrumented CMake builds

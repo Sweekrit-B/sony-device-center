@@ -1,0 +1,43 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Shapes
+
+// Tokens (colors, motion, icons) live on the window in Main.qml and are
+// reached through the "window" id of the enclosing component scope.
+// Custom switch. The stock one belongs to a different app.
+Switch {
+    id: sw
+    property bool confirmedChecked: false
+    checked: confirmedChecked
+    Connections {
+        target: controller
+        function onStateChanged() { sw.checked = Qt.binding(function() { return sw.confirmedChecked }) }
+    }
+    implicitWidth: 50
+    implicitHeight: 28
+    hoverEnabled: true
+
+    indicator: Rectangle {
+        implicitWidth: 50
+        implicitHeight: 28
+        radius: height / 2
+        color: sw.checked ? window.accent : window.surfaceSunk
+        border.width: 1
+        border.color: sw.checked ? window.accent : (sw.hovered ? window.lineHi : window.line)
+        Behavior on color { ColorAnimation { duration: window.tBase } }
+        Behavior on border.color { ColorAnimation { duration: window.tBase } }
+
+        Rectangle {
+            width: 20
+            height: 20
+            radius: 10
+            y: 4
+            x: sw.checked ? parent.width - width - 4 : 4
+            color: sw.checked ? "white" : window.txtFaint
+            Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
+            Behavior on color { ColorAnimation { duration: window.tBase } }
+        }
+    }
+    contentItem: Item {}
+}

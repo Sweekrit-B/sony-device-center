@@ -1,29 +1,46 @@
 <RCC>
     <qresource prefix="/">
         <file>qml/Main.qml</file>
+        <file>qml/AudioFeaturesPage.qml</file>
+        <file>qml/BandSlider.qml</file>
+        <file>qml/Bloom.qml</file>
+        <file>qml/BrandMark.qml</file>
+        <file>qml/BrandTile.qml</file>
+        <file>qml/Card.qml</file>
+        <file>qml/DeviceSwitcherPage.qml</file>
+        <file>qml/EqualizerPage.qml</file>
+        <file>qml/Eyebrow.qml</file>
+        <file>qml/Glyph.qml</file>
+        <file>qml/NeoSlider.qml</file>
+        <file>qml/NeoSwitch.qml</file>
+        <file>qml/NoiseControlPage.qml</file>
+        <file>qml/OverviewPage.qml</file>
+        <file>qml/PillButton.qml</file>
+        <file>qml/SettingsPage.qml</file>
+        <file>qml/ViewPage.qml</file>
         <file alias="resources/brand/mark.svg">../../assets/mark.svg</file>
         <file alias="resources/brand/lockup.svg">../../assets/lockup.svg</file>
         <file alias="resources/brand/app-icon.svg">../../assets/app-icon.svg</file>
         <file alias="resources/brand/app-icon.png">../../packaging/linux/sony-device-center.png</file>
-        <file alias="resources/devices/linkbuds-s.png">../../Client/resources/devices/linkbuds-s.png</file>
-        <file alias="resources/devices/mdr-1000x.png">../../Client/resources/devices/mdr-1000x.png</file>
-        <file alias="resources/devices/mdr-xb950bt.png">../../Client/resources/devices/mdr-xb950bt.png</file>
-        <file alias="resources/devices/wf-1000x.png">../../Client/resources/devices/wf-1000x.png</file>
-        <file alias="resources/devices/wf-1000xm3.png">../../Client/resources/devices/wf-1000xm3.png</file>
-        <file alias="resources/devices/wf-1000xm4.png">../../Client/resources/devices/wf-1000xm4.png</file>
-        <file alias="resources/devices/wf-1000xm5.png">../../Client/resources/devices/wf-1000xm5.png</file>
-        <file alias="resources/devices/wf-1000xm6.png">../../Client/resources/devices/wf-1000xm6.png</file>
-        <file alias="resources/devices/wf-c700n.png">../../Client/resources/devices/wf-c700n.png</file>
-        <file alias="resources/devices/wh-1000xm2.png">../../Client/resources/devices/wh-1000xm2.png</file>
-        <file alias="resources/devices/wh-1000xm3.png">../../Client/resources/devices/wh-1000xm3.png</file>
-        <file alias="resources/devices/wh-1000xm4.png">../../Client/resources/devices/wh-1000xm4.png</file>
-        <file alias="resources/devices/wh-1000xm5.png">../../Client/resources/devices/wh-1000xm5.png</file>
-        <file alias="resources/devices/wh-1000xm6.png">../../Client/resources/devices/wh-1000xm6.png</file>
-        <file alias="resources/devices/wh-ch520.png">../../Client/resources/devices/wh-ch520.png</file>
-        <file alias="resources/devices/wh-ch720n.png">../../Client/resources/devices/wh-ch720n.png</file>
-        <file alias="resources/devices/wh-xb900n.png">../../Client/resources/devices/wh-xb900n.png</file>
-        <file alias="resources/devices/wh-xb910n.png">../../Client/resources/devices/wh-xb910n.png</file>
-        <file alias="resources/devices/wi-1000x.png">../../Client/resources/devices/wi-1000x.png</file>
-        <file alias="resources/devices/wi-1000xm2.png">../../Client/resources/devices/wi-1000xm2.png</file>
+        <file alias="resources/devices/linkbuds-s.png">resources/devices/linkbuds-s.png</file>
+        <file alias="resources/devices/mdr-1000x.png">resources/devices/mdr-1000x.png</file>
+        <file alias="resources/devices/mdr-xb950bt.png">resources/devices/mdr-xb950bt.png</file>
+        <file alias="resources/devices/wf-1000x.png">resources/devices/wf-1000x.png</file>
+        <file alias="resources/devices/wf-1000xm3.png">resources/devices/wf-1000xm3.png</file>
+        <file alias="resources/devices/wf-1000xm4.png">resources/devices/wf-1000xm4.png</file>
+        <file alias="resources/devices/wf-1000xm5.png">resources/devices/wf-1000xm5.png</file>
+        <file alias="resources/devices/wf-1000xm6.png">resources/devices/wf-1000xm6.png</file>
+        <file alias="resources/devices/wf-c700n.png">resources/devices/wf-c700n.png</file>
+        <file alias="resources/devices/wh-1000xm2.png">resources/devices/wh-1000xm2.png</file>
+        <file alias="resources/devices/wh-1000xm3.png">resources/devices/wh-1000xm3.png</file>
+        <file alias="resources/devices/wh-1000xm4.png">resources/devices/wh-1000xm4.png</file>
+        <file alias="resources/devices/wh-1000xm5.png">resources/devices/wh-1000xm5.png</file>
+        <file alias="resources/devices/wh-1000xm6.png">resources/devices/wh-1000xm6.png</file>
+        <file alias="resources/devices/wh-ch520.png">resources/devices/wh-ch520.png</file>
+        <file alias="resources/devices/wh-ch720n.png">resources/devices/wh-ch720n.png</file>
+        <file alias="resources/devices/wh-xb900n.png">resources/devices/wh-xb900n.png</file>
+        <file alias="resources/devices/wh-xb910n.png">resources/devices/wh-xb910n.png</file>
+        <file alias="resources/devices/wi-1000x.png">resources/devices/wi-1000x.png</file>
+        <file alias="resources/devices/wi-1000xm2.png">resources/devices/wi-1000xm2.png</file>
     </qresource>
 </RCC>
