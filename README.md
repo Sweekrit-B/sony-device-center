@@ -1,25 +1,34 @@
 <img src="docs/app-icon.png" width="88" align="right" alt="">
 
-# Sony Device Center
+# Sony Device Center (Linux fork)
 
-**An open-source desktop suite and C++20 SDK for Sony headphones and earbuds — Ambient Sound, Noise Cancelling, Equalizer, Clear Bass, DSEE, battery monitoring, and device control, without needing a mobile phone.**
+**A Linux desktop app, CLI and C++20 SDK for Sony headphones and earbuds: noise
+control, equalizer, DSEE, battery and device settings, without a phone.**
+
+This is a fork of [marconvcm/sony-device-center](https://github.com/marconvcm/sony-device-center).
+It documents and supports **Linux only**. The upstream code still contains
+macOS and Windows connectors and packaging, but this fork has not built or
+tested them, so it makes no claims about them. See the upstream repository for
+those platforms.
 
 ---
 
 ## Overview
 
-Sony locks headphone settings and telemetry behind their mobile-only apps (*Sony Headphones Connect* / *Sound Connect*).
+Sony keeps headphone settings inside its mobile apps (*Headphones Connect* /
+*Sound Connect*). Sony Device Center talks to the headphones directly over
+Bluetooth RFCOMM, using Sony's reverse-engineered protocol. It provides:
 
-**Sony Device Center** communicates directly with Sony headphones over Bluetooth RFCOMM using Sony's reverse-engineered binary protocol. It provides:
-
-- **`sony-device-center`** — A modern, dark-themed **Qt 6 / QML** desktop companion application.
-- **`sonyctl`** — A fast, scriptable **CLI tool** for instant terminal controls and scripting.
-- **`sonyd`** — A lightweight **background daemon** managing the Bluetooth link and exposing a local IPC socket.
-- **`sony-protocol` / `sony-transport` / `sony-core`** — Modular, decoupled **C++20 libraries** for integration into third-party tools and desktop environments.
+- **`sony-device-center`**: a Qt 6 / QML desktop app.
+- **`sonyctl`**: a scriptable command-line tool.
+- **`sonyd`**: a background daemon that owns the Bluetooth link and serves a
+  local Unix socket.
+- **`sony-protocol`, `sony-transport`, `sony-core`**: the C++20 libraries the
+  three programs are built on.
 
 ---
 
-## 📸 Screenshots
+## Screenshots
 
 ![Overview](docs/screenshots/overview.png)
 
@@ -27,312 +36,272 @@ Sony locks headphone settings and telemetry behind their mobile-only apps (*Sony
 | :---: | :---: | :---: |
 | ![Noise Control](docs/screenshots/noise-control.png) | ![Equalizer](docs/screenshots/equalizer.png) | ![Audio Features](docs/screenshots/audio-features.png) |
 
-<sub>Captured on Linux/Wayland against `sonyd --simulated`, the daemon's built-in device simulator.</sub>
+<sub>Captured on Linux against `sonyd --simulated`, the daemon's built-in device
+simulator, not against real headphones.</sub>
 
 ---
 
-## ✨ Features
+## Features
 
-- 🎚️ **Noise Control** — Active Noise Cancelling (ANC), Ambient Sound (levels 1–20), and Off modes.
-- 🗣️ **Focus on Voice** — Toggle speech-priority voice passthrough while suppressing low-frequency noise.
-- 🎛️ **Full Equalizer** — Use presets or custom 5-band EQ with Clear Bass on supported models. WH-1000XM6 uses 10 bands (raw levels 0–12), with Off/Custom controls and no separate Clear Bass.
-- ✨ **DSEE Extreme** — Enable or disable Sony's AI-based audio upscaling for compressed audio.
-- 🔋 **Live Battery & Charging State** — Real-time telemetry for over-ear models, plus individual Left, Right, and Case battery levels for True Wireless (TWS) earbuds.
-- 🧩 **Advanced Audio Features** — Speak-to-Chat, Adaptive Volume, and Auto Power-Off timeouts (dynamically enabled based on device capability profiles).
-- 🧬 **Dual Protocol Support** — Automatically detects and communicates with both **Protocol V1** (legacy models) and **Protocol V2** (modern models with alternating-bit Stop-and-Wait ARQ).
-- 💻 **Flexible Architecture** — Run standalone via direct Bluetooth transport, or as a background daemon with CLI and GUI clients.
+- **Noise control**: Noise Cancelling, Ambient Sound (levels 1–20) and Off.
+- **Focus on Voice** in Ambient mode, on models that support it.
+- **Equalizer**: presets, or custom 5-band EQ plus Clear Bass. WH-1000XM6 uses
+  10 bands (raw levels 0–12) and has no separate Clear Bass.
+- **DSEE**, **Speak-to-Chat**, **Adaptive Volume** and **Auto Power-Off**, shown
+  only when the device profile lists them.
+- **Battery and charging state**, including left, right and case levels for
+  true-wireless earbuds.
+- **Protocol V1 and V2**, chosen from the device profile on every connection.
+- **Daemon or direct mode**: the GUI uses a running `sonyd` over IPC, or opens
+  its own Bluetooth session when no daemon is running.
 
 ---
 
-## 🎧 Supported Devices
+## Supported devices
 
-Status reflects what someone has actually run, not what the protocol suggests
-should work. A device is only **Verified** once a person reports it working on
-real hardware.
+A device is **Verified** only after someone reports it working on real hardware.
+Everything else is inferred from protocol similarity. Linked issues are in the
+upstream repository.
 
 | Device | Protocol | Status | Notes |
 | :--- | :---: | :--- | :--- |
-| **WH-1000XM5** | V2 | ✅ Verified | Maintainer's device |
-| **WH-1000XM3** | V1 | ✅ Verified | Maintainer's device |
-| **WH-1000XM6** | V2 | ⚠️ Partially working | 10-band EQ verified by the contributor on firmware 3.1.5 ([#44](../../pull/44)); noise-control readback remains unresolved, battery intermittent ([#11](../../issues/11)) |
+| **WH-1000XM5** | V2 | ✅ Verified | Upstream maintainer's device |
+| **WH-1000XM3** | V1 | ✅ Verified | Upstream maintainer's device |
+| **WH-1000XM4** | V1 | ✅ Verified | Community report, firmware 3.0.1: battery, noise control, EQ + Clear Bass, firmware, codec, Speak-to-Chat on/off |
 | **WF-1000XM6** | V2 | ✅ Verified | Community report |
-| **MDR-1000X** | V1 | ❌ Known broken | Shows as disconnected, no controls work ([#12](../../issues/12)) |
-| **WH-1000XM4** | V1 | ✅ Verified | Community report (firmware 3.0.1, Windows): battery, noise control readback, EQ + Clear Bass, firmware, codec. Speak-to-Chat on/off verified (Standard ~30s timeout; 15s / 1 min / do-not-close UI is a nice-to-have). |
+| **WH-1000XM6** | V2 | ⚠️ Partial | 10-band EQ verified on firmware 3.1.5 ([#44](https://github.com/marconvcm/sony-device-center/pull/44)); battery readings intermittent ([#11](https://github.com/marconvcm/sony-device-center/issues/11)) |
+| **MDR-1000X** | V1 | ❌ Known broken | Shows as disconnected ([#12](https://github.com/marconvcm/sony-device-center/issues/12)) |
 | WF-1000XM5, WF-1000XM4 | V2 | 🟡 Untested | TWS battery reporting unverified |
 | WH-CH720N, ULT WEAR, LinkBuds S, WF-C700N | V2 | 🟡 Untested | |
-| WH-XB910N, WH-CH520 | V2 | 🟡 Untested | |
+| WH-XB910N, WH-CH520 | V2 | 🟡 Untested | No dedicated profile ([#58](https://github.com/marconvcm/sony-device-center/issues/58), [#65](https://github.com/marconvcm/sony-device-center/issues/65)) |
 | WH-XB900N, MDR-XB950BT, WI-1000X, WH-1000XM2 | V1 | 🟡 Untested | The V1 path is far less exercised than V2 |
 
-**State and connection handling:** the Qt app now uses structured snapshots,
-updates from supported device notifications, and periodic refreshes. It shows
-unknown readings and command errors explicitly. The daemon retries unavailable
-headphones automatically. V1 battery, noise-control and equalizer readback is
-decoded and verified on a WH-1000XM4; the XM3 uses the same opcodes but has not
-been re-tested since. Model-specific XM6 protocol
-failures still need hardware verification. See [IPC and connection lifecycle](docs/ipc-and-lifecycle.md).
+An unrecognised device name falls back to Protocol V1 with **no** capabilities.
+Every write command (`anc`, `ambient`, `eq`, `dsee`, `apo`, and the GUI
+equivalents) is then refused with "not supported by this device", so nothing is
+sent to hardware the app does not know.
 
-Running something not listed, or listed as untested? Please
-[open a report](../../issues/new) with your model, firmware version and what worked —
-that is the only way this table improves. `sonyctl -v info` output is ideal.
+If your device is missing or listed as untested, please report the model,
+firmware and what worked. `sonyctl -v info` output is the most useful thing to
+include.
 
 ---
 
-## 🚀 Building from Source
+## Building on Linux
 
-### Prerequisites
+### Dependencies
 
-- **Compiler**: C++20 compliant compiler (`gcc` 11+, `clang` 14+, or MSVC 2022)
-- **Build System**: CMake 3.16+ and Ninja or Make
-- **GUI Framework**: Qt 6 (`Core`, `Gui`, `Qml`, `Quick`, `QuickControls2`)
-- **Bluetooth Stack**:
-  - **Linux**: BlueZ (`libbluetooth-dev`, `libdbus-1-dev`)
-  - **Windows**: Native Winsock & Bluetooth (`ws2_32.lib`, `bthprops.lib` included with Windows SDK)
-  - **macOS**: `IOBluetooth` and `Foundation` frameworks
-
-### Linux (Ubuntu, Debian, Fedora, Arch)
-
-1. **Install dependencies**:
-   ```bash
-   # Ubuntu / Debian
-   sudo apt update && sudo apt install -y \
-       build-essential cmake git \
-       libbluetooth-dev libdbus-1-dev \
-       qt6-base-dev qt6-declarative-dev qml6-module-qtquick-controls
-
-   # Fedora
-   sudo dnf install -y \
-       gcc-c++ cmake git \
-       bluez-libs-devel dbus-devel \
-       qt6-qtbase-devel qt6-qtdeclarative-devel
-   ```
-
-2. **Configure and compile**:
-   ```bash
-   cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
-   cmake --build build --parallel
-   ```
-
-3. **Run tests**:
-   ```bash
-   ctest --test-dir build --output-on-failure
-   ```
-
-### Tests in Docker or Podman
-
-The [Linux test container](tests/container/README.md) builds all targets and runs
-the automated tests, including the Qt app smoke test, without installing build
-dependencies on your host. It also supports ASan/UBSan and incremental builds.
-
-### macOS
-
-1. **Install dependencies** with [Homebrew](https://brew.sh). You also need the Xcode Command Line Tools (`xcode-select --install`).
-   ```bash
-   brew install cmake qt
-   ```
-
-2. **Configure and compile**:
-   ```bash
-   cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
-   cmake --build build --parallel
-   ```
-
-3. **Run tests**:
-   ```bash
-   ctest --test-dir build --output-on-failure
-   ```
-
-4. **Start the app**:
-   ```bash
-   open build/apps/device-center/sony-device-center.app
-   ```
-
-That bundle still loads Qt from Homebrew, so it only runs on this Mac. To make
-the disk image that ships on the releases page:
+- C++20 compiler (`gcc` 11+ or `clang` 14+), CMake 3.16+, Make or Ninja
+- Qt 6 (`Core`, `Gui`, `Qml`, `Quick`, `QuickControls2`)
+- BlueZ and D-Bus development headers
 
 ```bash
-pipx install dmgbuild
-cmake --build build --target dmg        # -> build/sony-device-center-<version>-macOS.dmg
-packaging/macos/verify-dmg.sh build/*.dmg
+# Ubuntu / Debian
+sudo apt update && sudo apt install -y \
+    build-essential cmake git \
+    libbluetooth-dev libdbus-1-dev \
+    qt6-base-dev qt6-declarative-dev qml6-module-qtquick-controls
 ```
-
-`Sony Device Center.app` inside the image carries its own Qt, plus `sonyd` and
-`sonyctl` in `Contents/MacOS`. See [macOS launch warnings](#macos-launch-warnings)
-for downloaded builds and [packaging/README.md](packaging/README.md#signing-and-notarization)
-for signing setup.
-
-#### macOS launch warnings
-
-The v0.1.5 release is ad-hoc signed and has not been notarized by Apple
-([#57](../../issues/57)). If macOS says Apple could not verify that Sony Device
-Center is free of malware, only continue if you trust the downloaded release.
-
-1. Copy **Sony Device Center.app** from the DMG into **Applications**.
-2. Try opening it once, then dismiss the warning with **Done**.
-3. Open **System Settings → Privacy & Security**, scroll to the blocked app,
-   click **Open Anyway**, and confirm.
-
-Use this [Apple-documented procedure](https://support.apple.com/en-us/102445)
-on macOS 15 Sequoia and later; the older right-click → Open shortcut no longer
-overrides Gatekeeper there.
-
-If that procedure is unavailable, the workaround reported in #57 is:
 
 ```bash
-xattr -dr com.apple.quarantine "/Applications/Sony Device Center.app"
+# Fedora
+sudo dnf install -y \
+    gcc-c++ cmake git \
+    bluez-libs-devel dbus-devel \
+    qt6-qtbase-devel qt6-qtdeclarative-devel
 ```
 
-This removes download quarantine from this app and its bundled files, bypassing
-the quarantine check for this copy. It does not sign, notarize, or verify the app.
-The `-r` is needed because files inside the bundle can also be quarantined.
-Then open the app normally. Bluetooth permission is a separate prompt.
+There are no git submodules. The first configure downloads Catch2 3.8.1 for the
+tests if it is not installed.
 
-### Windows
-
-From a **Developer Command Prompt for VS 2022** (or PowerShell with MSVC):
-```cmd
-cmake -B build -S . -DCMAKE_PREFIX_PATH="C:\Qt\6.x.x\msvc2022_64" -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --parallel
-```
-
----
-
-## 💻 Usage & Applications
-
-### 1. Modern Desktop GUI (`sony-device-center`)
-
-Launch the Qt 6 application directly:
-```bash
-./build/apps/device-center/sony-device-center
-```
-On macOS, open the app bundle with `open build/apps/device-center/sony-device-center.app`.
-
-On Unix, a running `sonyd` is used over local IPC. Otherwise the app opens a direct Bluetooth session. Windows currently uses direct sessions. Discovery and device I/O run off the GUI thread. Update the GUI and daemon together for the versioned IPC interface.
-
-Discovery lists only Sony devices. A paired device stays in the list when its Bluetooth address starts with a Sony prefix (OUI), or when its name contains "Sony" or a model prefix such as `WH-`. If your device does not show, start `sonyd --device <address>`. The daemon then connects to that address without discovery.
-
-### 2. Command-Line Interface (`sonyctl`)
-
-`sonyctl` provides instant control from your shell or keyboard shortcuts:
+### Build and test
 
 ```bash
-# Telemetry and status
-sonyctl status                  # Connection status and model
-sonyctl info                    # Full device specs, firmware, codec, and capabilities
-sonyctl battery                 # Battery percentage and charging indicator
-sonyctl devices                 # List discovered paired Sony devices
-
-# Noise control
-sonyctl anc on                  # Enable Noise Cancelling
-sonyctl anc off                 # Turn off Noise Cancelling
-sonyctl ambient 10              # Set Ambient Sound level (1 to 20)
-sonyctl ambient off             # Turn off Ambient Sound
-
-# Equalizer and sound tuning
-sonyctl eq get                  # Display current preset and 5-band EQ
-sonyctl eq bass-boost           # Switch to preset (bright, excited, vocal, bass-boost, etc.)
-sonyctl eq custom 5 0 1 2 1 0   # Custom Clear Bass (+5) and bands: 400Hz, 1kHz, 2.5kHz, 6.3kHz, 16kHz
-sonyctl dsee on                 # Enable DSEE audio upscaling
-sonyctl apo 3                   # Set Auto Power-Off preset (0=Off, 1=5m, 2=15m, 3=30m, 4=1h, 5=3h)
-
-# Standalone execution (stop sonyd first; only one Bluetooth owner is allowed)
-sonyctl --direct battery
-sonyctl --direct anc on
+cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DSONY_REQUIRE_QT=ON
 ```
 
-### 3. Background Daemon (`sonyd`)
-
-Run headless in the background or configure as a systemd user service:
 ```bash
-# Run foreground/background
-./build/apps/sonyd/sonyd &
-
-# Run with custom socket path
-mkdir -p "$HOME/.cache/sony-device-center"
-chmod 700 "$HOME/.cache/sony-device-center"
-./build/apps/sonyd/sonyd -s "$HOME/.cache/sony-device-center/ipc.sock"
+cmake --build build --parallel
 ```
-
-To run as a systemd service:
-```bash
-cp packaging/linux/sonyd.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now sonyd.service
-```
-
----
-
-## 🔬 Architecture & Technical Details
-
-### Framing & Serialization
-
-Packets transmitted over Bluetooth RFCOMM follow the Sony MDR framed format:
-
-```
-[START 0x3E] ESCAPE( [TYPE 1B] [SEQ 1B] [LENGTH 4B Big-Endian] [PAYLOAD ...] [CHECKSUM 1B] ) [END 0x3C]
-```
-
-- **Escaping**: Special bytes `0x3C`, `0x3D`, `0x3E` are escaped with `0x3D` followed by their byte subtracted by `0x10`.
-- **Alternating-Bit ARQ**: The protocol uses a 1-bit sequence counter (`0` or `1`). Incoming ACK packets specify the sequence number expected for the subsequent transmission, ensuring reliable in-order transport.
-- **Service Discovery**:
-  - **Protocol V1**: Service UUID `96CC203E-50F8-4944-9C22-EDCB48F6216F`
-  - **Protocol V2**: Service UUID `956C7B26-B496-4447-AD7B-3A47900D8C86`
-
-### Automated Test Suite
-
-The CTest suite includes protocol, transport, service, Unix IPC, Qt worker, and simulated application tests without requiring Bluetooth hardware:
-- Frame framing, escaping, checksums, and corruption recovery
-- Fragmentation handling and multi-frame stream parsing
-- V1 vs. V2 command byte layouts and safe opcode handling
-- Transport simulation with fault injection, simulated timeouts, and disconnects
-- IPC protocol serialization roundtrips and end-to-end Unix domain socket client/server tests
 
 ```bash
 ctest --test-dir build --output-on-failure
 ```
 
----
+`SONY_REQUIRE_QT=ON` makes the configure fail if Qt is missing, instead of
+quietly skipping the GUI.
 
-## 📚 References & Prior Art
+### Tests in Docker or Podman
 
-This project builds upon the foundational reverse-engineering work of the open-source audio community:
-
-- **[SonyHeadphonesClient](https://github.com/Plutoberth/SonyHeadphonesClient)** by Plutoberth, Mr-M33533K5 & contributors — The original cross-platform client that decoded Sony's first-generation Bluetooth protocol.
-- **[Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge)** — Open-source Android companion app providing extensive protocol specifications and reverse-engineering insights for modern Sony devices.
-- **[SonyBridge](https://github.com/AmitRajput-Dev/SonyBridge)** by Amit Rajput — Early exploration into second-generation V2 command layouts.
-
----
-
-## 🤖 How this was built
-
-This project was written with heavy AI assistance, and it is worth being direct about
-what that means for anyone deciding whether to trust or contribute to it.
-
-What it does **not** mean is that the behaviour is unverified. The protocol layer has
-111 tests that run without any hardware, covering framing, escaping, checksums,
-fragmentation, and the V1/V2 generation boundary — including a regression test proving
-a legacy device is never sent opcode `0x22`, which means POWER OFF there and BATTERY on
-newer models. Sanitizers run in CI on every push.
-
-What it does mean is that breadth outran verification in places. Device support claims
-were, until recently, inferred from protocol similarity rather than tested — the table
-above now says which is which — and the community found real bugs at launch that the
-test suite did not cover. Those are tracked in the open issues rather than papered over.
-
-Judge it on the tests and the issue list, not on the authorship. Bug reports, and
-especially hardware reports, are the most valuable thing you can contribute.
+The [Linux test container](tests/container/README.md) builds every target and
+runs the tests, including the Qt app smoke test, without installing build
+dependencies on your machine. It also supports ASan/UBSan builds.
 
 ---
 
-## ⚠️ Disclaimer
+## Usage
 
-Sony Device Center is an **independent open-source project**, free for anyone to use,
-study and modify. It is **not affiliated with, endorsed by, or connected to Sony
-Corporation**. Sony and all product names are trademarks of their respective owners.
-It communicates with the headphones over a reverse-engineered protocol, for
-interoperability.
+### Desktop app
+
+```bash
+./build/apps/device-center/sony-device-center
+```
+
+If `sonyd` is running, the app talks to it over the local socket. Otherwise it
+opens its own Bluetooth session. The badge at the bottom of the sidebar shows
+which one is in use (`IPC` or `Direct`) and the protocol of the connected
+device. Update the app and the daemon together: they share a versioned IPC
+format.
+
+Discovery lists only Sony devices: a paired device appears when its Bluetooth
+address starts with a Sony prefix (OUI), or its name contains "Sony" or a model
+prefix such as `WH-`. If your device does not appear, start
+`sonyd --device <address>` to connect to that address without discovery.
+
+### Command line (`sonyctl`)
+
+```bash
+sonyctl status                  # Connection status and model
+sonyctl info                    # Model, firmware, codec and capabilities
+sonyctl battery                 # Battery level and charging state
+sonyctl devices                 # Discovered Sony devices
+
+sonyctl anc on                  # Noise Cancelling on
+sonyctl anc off                 # Noise control off
+sonyctl ambient 10              # Ambient Sound, level 1-20
+sonyctl ambient off             # Ambient Sound off
+
+sonyctl eq get                  # Current preset and bands
+sonyctl eq bass-boost           # Preset (bright, excited, vocal, bass-boost, ...)
+sonyctl eq custom 5 0 1 2 1 0   # Clear Bass then 5 bands, each -10..10
+sonyctl dsee on                 # DSEE on (on, off or auto)
+sonyctl apo 3                   # Auto Power-Off preset index 0-5
+```
+
+On WH-1000XM6, `eq custom` takes exactly 10 raw values, 0–12 each, with no Clear
+Bass value.
+
+`sonyctl` rejects arguments it cannot parse or that are out of range, and
+features the device does not support. It does not guess a default. For
+example, `sonyctl apo foo` and `sonyctl eq custom 3` both fail with an error.
+
+To use the headphones without the daemon, stop `sonyd` first. Only one process
+can own the Bluetooth link:
+
+```bash
+sonyctl --direct battery
+```
+
+### Daemon (`sonyd`)
+
+```bash
+./build/apps/sonyd/sonyd
+```
+
+Run it as a systemd user service:
+
+```bash
+cp packaging/linux/sonyd.service ~/.config/systemd/user/
+```
+
+```bash
+systemctl --user daemon-reload
+```
+
+```bash
+systemctl --user enable --now sonyd.service
+```
+
+`sonyd --simulated` runs the daemon against a simulated WH-1000XM5, with no
+Bluetooth hardware.
 
 ---
 
-## 📄 License
+## Architecture
+
+| Path | Purpose |
+| --- | --- |
+| `libs/sony-transport/` | Transport interface, discovery and Sony device filter; native BlueZ connector in `src/native/linux/` |
+| `libs/sony-protocol/` | Frames, protocol sessions, V1/V2 commands, device profiles |
+| `libs/sony-core/` | Device service, reconnect policy, JSON and text IPC, Unix socket server |
+| `apps/sonyd/`, `apps/sonyctl/` | Daemon and CLI |
+| `apps/device-center/` | Qt 6 app; `qml/` has one file per page and per shared component |
+| `tests/` | Catch2 protocol, transport and core tests; Qt worker and app smoke tests |
+| `tools/` | Scripts that refresh the Sony OUI table and the device artwork |
+
+`SonyDevice` checks device capabilities in every setter. The GUI's JSON requests
+and `sonyctl`'s text commands both end up there, so the two front ends follow
+the same rules.
+
+### Framing
+
+Packets over RFCOMM use Sony's MDR frame format:
+
+```
+[START 0x3E] ESCAPE( [TYPE 1B] [SEQ 1B] [LENGTH 4B big-endian] [PAYLOAD ...] [CHECKSUM 1B] ) [END 0x3C]
+```
+
+- **Escaping:** `0x3C`, `0x3D` and `0x3E` are sent as `0x3D` followed by the byte
+  minus `0x10`.
+- **Acknowledgement:** a 1-bit sequence number alternates between 0 and 1; each
+  ACK names the sequence number expected next.
+- **Service UUIDs:**
+  - Protocol V1: `96CC203E-5068-46AD-B32D-E316F5E069BA`
+  - Protocol V2: `956C7B26-D49A-4BA8-B03F-B17D393CB6E2`
+
+Opcode `0x22` is a battery inquiry on V2 but **POWER OFF on V1**. The service
+picks the protocol from the device profile before sending anything, and
+regression tests check that a V1 device never receives `0x22`.
+
+### Tests
+
+On Linux, `ctest` runs 107 cases with no Bluetooth hardware: framing, escaping,
+checksums, fragmentation, V1/V2 command bytes, the V1/V2 safety boundary,
+capability gating for unknown devices, IPC round trips over a real Unix socket,
+the Qt worker, and a smoke test that starts the daemon, the CLI and the GUI.
+
+---
+
+## How this was built
+
+The upstream project was written with heavy AI assistance. The changes in this
+fork (an audit, the shared capability check, stricter `sonyctl` parsing, and
+removal of dead and legacy code) were also made with an AI coding assistant.
+
+That does not mean the behaviour is unchecked: the automated tests above run
+without hardware, and every change in this fork was built and tested on Linux.
+It does mean you should read the support table literally. Breadth has outrun
+hardware verification before, and the changes in this fork have **not** been
+run against physical headphones. Judge the project by its tests and its issue
+list, not by who or what wrote it. Hardware reports are the most valuable
+contribution.
+
+---
+
+## Prior art
+
+- **[SonyHeadphonesClient](https://github.com/Plutoberth/SonyHeadphonesClient)**
+  by Plutoberth, Mr-M33533K5 and contributors: the original client that decoded
+  Sony's first-generation protocol.
+- **[Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge)**: protocol
+  details for newer Sony devices.
+- **[SonyBridge](https://github.com/AmitRajput-Dev/SonyBridge)** by Amit Rajput:
+  early work on the second-generation (V2) command layouts.
+- **[marconvcm/sony-device-center](https://github.com/marconvcm/sony-device-center)**:
+  the upstream project this fork is based on.
+
+---
+
+## Disclaimer
+
+Sony Device Center is an independent open-source project, free for anyone to
+use, study and modify. It is **not affiliated with, endorsed by, or connected to
+Sony Corporation**. Sony and all product names are trademarks of their
+respective owners. It talks to the headphones over a reverse-engineered protocol
+for interoperability.
+
+---
+
+## License
 
 Distributed under the [MIT License](LICENSE).
