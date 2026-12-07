@@ -35,7 +35,7 @@ inline constexpr std::size_t BlockSize = 8192;
                                                 const std::vector<double>& centers, int strength);
 
 // Moves each offset at most one step towards the target. Differences under
-// 0.6 of a step are ignored, so the curve does not flicker.
+// 0.8 of a step are ignored, so the curve does not flicker.
 [[nodiscard]] std::vector<int> stepToward(const std::vector<int>& current, const std::vector<double>& target);
 
 } // namespace sony::core::autoeq

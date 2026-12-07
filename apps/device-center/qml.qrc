@@ -1,7 +1,7 @@
 <RCC>
     <qresource prefix="/">
         <file>qml/Main.qml</file>
-        <file>qml/BandSlider.qml</file>
+        <file>qml/EqGraph.qml</file>
         <file>qml/BrandMark.qml</file>
         <file>qml/BrandTile.qml</file>
         <file>qml/Card.qml</file>

@@ -44,5 +44,5 @@ TEST_CASE("Auto EQ leaves typical music alone and keeps loudness", "[autoeq]") {
 }
 
 TEST_CASE("Auto EQ moves one step at a time and ignores small differences", "[autoeq]") {
-    CHECK(stepToward({0, 0, 0, 1, -1, 0}, {2, -2, 0.4, 1.5, 0, 0}) == std::vector<int>{1, -1, 0, 1, 0, 0});
+    CHECK(stepToward({0, 0, 0, 1, -1, 0, 0}, {2, -2, 0.4, 1.5, 0, 0, 0.7}) == std::vector<int>{1, -1, 0, 1, 0, 0, 0});
 }

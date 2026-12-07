@@ -62,6 +62,8 @@ class DeviceCenterController : public QObject {
     // Adaptive equalizer: "sonyctl autoeq" run as a systemd user service (Linux, via sonyd).
     Q_PROPERTY(bool autoEq READ autoEq NOTIFY autoEqChanged)
     Q_PROPERTY(bool autoEqAvailable READ autoEqAvailable NOTIFY stateChanged)
+    // The curve auto EQ started from ({bands, clearBass}); empty while it is off.
+    Q_PROPERTY(QVariantMap autoEqBase READ autoEqBase NOTIFY stateChanged)
     Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
 
 public:
@@ -112,6 +114,7 @@ public:
     [[nodiscard]] bool autostart() const;
     [[nodiscard]] bool autoEq() const { return _autoEq; }
     [[nodiscard]] bool autoEqAvailable() const;
+    [[nodiscard]] QVariantMap autoEqBase() const { return _autoEqBase; }
     [[nodiscard]] QString appVersion() const;
 
     Q_INVOKABLE void setAnc(bool enabled);
@@ -147,6 +150,7 @@ private:
     bool _autoEq{false};
     int _autoEqToggles{0};     // systemctl changes in flight; checks wait for them
     QJsonValue _lastEqualizer;
+    QVariantMap _autoEqBase;
     QThread _worker;
     DeviceBackend* _backend{nullptr};
     quint64 _generation{0};

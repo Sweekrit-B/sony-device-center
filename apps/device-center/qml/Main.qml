@@ -377,37 +377,29 @@ ApplicationWindow {
                     NeoSwitch { confirmedChecked: controller.autoEq; onToggled: controller.setAutoEq(checked) }
                 }
 
-                Item {
-                    id: bandArea
+                EqGraph {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 190
-                    readonly property int bandCount: controller.tenBandEqualizer ? 10 : 5
+                    Layout.preferredHeight: 230
+                    // 10-band centres follow Sound Connect's XM6 manual EQ.
+                    labels: controller.tenBandEqualizer
+                            ? ["31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
+                            : ["400", "1k", "2.5k", "6.3k", "16k"]
+                    values: controller.equalizerBands
+                    base: controller.autoEqBase.bands !== undefined ? controller.autoEqBase.bands : []
+                    from: controller.tenBandEqualizer ? 0 : -10
+                    to: controller.tenBandEqualizer ? 12 : 10
+                    flat: controller.tenBandEqualizer ? 6 : 0
+                    signedValues: !controller.tenBandEqualizer
+                    onMoved: function(index, value) { window.sendBands(index, value) }
 
-                    RowLayout {
-                        anchors.fill: parent
-                        spacing: 4
-                        Repeater {
-                            // 10-band centres follow Sound Connect's XM6 manual EQ.
-                            model: controller.tenBandEqualizer
-                                   ? ["31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
-                                   : ["400", "1k", "2.5k", "6.3k", "16k"]
-                            delegate: BandSlider {
-                                id: band
-                                required property int index
-                                required property var modelData
-                                // BandSlider ignores fillWidth, so give each an equal share explicitly.
-                                Layout.preferredWidth: Math.max(implicitWidth,
-                                    (bandArea.width - (bandArea.bandCount - 1) * 4) / bandArea.bandCount)
-                                Layout.fillHeight: true
-                                from: controller.tenBandEqualizer ? 0 : -10
-                                to: controller.tenBandEqualizer ? 12 : 10
-                                stepSize: 1
-                                signedValues: !controller.tenBandEqualizer
-                                label: modelData
-                                value: controller.equalizerBands[index] !== undefined ? controller.equalizerBands[index] : 0
-                                onMoved: function(v) { window.sendBands(band.index, v) }
-                            }
-                        }
+                    Text {
+                        visible: parent.hasBase
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        textFormat: Text.PlainText
+                        text: "━ now   ┅ before auto EQ"
+                        color: window.txtDim
+                        font.pixelSize: 10
                     }
                 }
 
@@ -423,6 +415,15 @@ ApplicationWindow {
                             confirmedValue: controller.clearBass
                             onPressedChanged: if (!pressed) controller.setEqualizerCustom(Math.round(value), controller.equalizerBands)
                             onMoved: if (!pressed) controller.setEqualizerCustom(Math.round(value), controller.equalizerBands)
+                        }
+                        Text {
+                            // Clear Bass before auto EQ, when it has moved.
+                            readonly property var was: controller.autoEqBase.clearBass
+                            visible: was !== undefined && was !== null && was !== controller.clearBass
+                            textFormat: Text.PlainText
+                            text: visible ? "was " + (was > 0 ? "+" : "") + was : ""
+                            color: window.txtDim
+                            font.pixelSize: 11
                         }
                         Text {
                             Layout.preferredWidth: 22

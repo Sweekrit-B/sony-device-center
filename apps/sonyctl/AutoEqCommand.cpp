@@ -14,6 +14,8 @@
 #include <atomic>
 #include <chrono>
 #include <csignal>
+#include <cstdio>
+#include <fstream>
 #include <cstring>
 #include <iostream>
 #include <optional>
@@ -90,8 +92,15 @@ struct Session {
     bool wrote{false};
 };
 
+// After a reconnect sonyd reports an empty equalizer until it has read the
+// headphones again; treat only a confirmed reading as the equalizer.
+bool equalizerKnown(const Json& snap) {
+    return snap.value("connected", false) && snap["capabilities"].value("equalizer", false)
+        && snap["features"].value("equalizer", Json::object()).value("availability", "") == "valid";
+}
+
 std::optional<Session> startSession(const Json& snap) {
-    if (!snap.value("connected", false) || !snap["capabilities"].value("equalizer", false)) return std::nullopt;
+    if (!equalizerKnown(snap)) return std::nullopt;
     Session s;
     s.tenBand = snap["capabilities"].value("tenBandEqualizer", false);
     const auto& eq = snap["equalizer"];
@@ -103,6 +112,16 @@ std::optional<Session> startSession(const Json& snap) {
     s.expected = eq;
     s.offsets.assign(s.base.size(), 0);
     return s;
+}
+
+// The curve auto EQ started from, for the app to draw next to the adapted one.
+std::string basePath(const std::string& socketPath) { return socketPath + ".autoeq.json"; }
+
+void saveBase(const std::string& path, const Session& s) {
+    const Json base = s.tenBand ? Json{{"clearBass", nullptr}, {"bands", s.base}}
+        : Json{{"clearBass", s.base[0]}, {"bands", std::vector<int>(s.base.begin() + 1, s.base.end())}};
+    { std::ofstream(path + ".tmp") << base.dump() << "\n"; }
+    std::rename((path + ".tmp").c_str(), path.c_str());
 }
 
 Json write(sony::core::IpcClient& client, const Session& s, const std::vector<int>& values) {
@@ -121,6 +140,7 @@ void restore(sony::core::IpcClient& client, const Session& s) {
 } // namespace
 
 int runAutoEq(const std::string& socketPath, int strength) {
+    std::cout << std::unitbuf;  // show progress at once in journalctl, not at exit
     sony::core::IpcClient client(socketPath);
     if (!client.isDaemonRunning()) {
         std::cerr << "Error: autoeq needs sonyd. Start sonyd first.\n";
@@ -169,17 +189,19 @@ int runAutoEq(const std::string& socketPath, int strength) {
                     lastSound = now;
                     const auto levels = autoeq::bandLevels(samples, SampleRate, autoeq::bandCenters(session->tenBand));
                     if (average.empty()) average = levels;
-                    // Running average over roughly the last five seconds.
-                    for (std::size_t i = 0; i < levels.size(); ++i) average[i] += (levels[i] - average[i]) * 0.05;
+                    // Running average over roughly the last 25 seconds; shorter
+                    // windows follow single notes and make bands flip back and forth.
+                    for (std::size_t i = 0; i < levels.size(); ++i) average[i] += (levels[i] - average[i]) * 0.01;
                 }
             }
 
             if (now < nextChange) continue;
             nextChange = now + ChangeInterval;
             const auto snap = call(client, "snapshot");
-            if (!snap.value("connected", false)) continue;  // keep the base curve across reconnects
+            if (!equalizerKnown(snap)) continue;  // keep the base curve across reconnects
             if (!session) {
                 session = startSession(snap);
+                if (session) saveBase(basePath(socketPath), *session);
                 average.clear();
                 continue;
             }
@@ -189,7 +211,8 @@ int runAutoEq(const std::string& socketPath, int strength) {
                 session->expected = snap["equalizer"];
             } else if (snap["equalizer"] != session->expected) {
                 // Someone changed the equalizer (app, phone or CLI). Respect it.
-                std::cout << "Equalizer changed elsewhere; auto EQ stopped.\n";
+                std::cout << "Equalizer changed elsewhere; auto EQ stopped. Expected " << session->expected.dump()
+                          << ", found " << snap["equalizer"].dump() << "\n";
                 restoreOnExit = false;
                 break;
             }
@@ -221,5 +244,6 @@ int runAutoEq(const std::string& socketPath, int strength) {
             std::cerr << "Could not restore the equalizer: " << ex.what() << "\n";
         }
     }
+    std::remove(basePath(socketPath).c_str());
     return exitCode;
 }

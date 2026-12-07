@@ -90,8 +90,8 @@ std::vector<double> targetOffsets(const std::vector<double>& levels, const std::
 std::vector<int> stepToward(const std::vector<int>& current, const std::vector<double>& target) {
     std::vector<int> out(current);
     for (std::size_t i = 0; i < out.size() && i < target.size(); ++i) {
-        if (target[i] - out[i] > 0.6) ++out[i];
-        else if (out[i] - target[i] > 0.6) --out[i];
+        if (target[i] - out[i] > 0.8) ++out[i];
+        else if (out[i] - target[i] > 0.8) --out[i];
     }
     return out;
 }

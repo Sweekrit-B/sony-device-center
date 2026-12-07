@@ -99,10 +99,16 @@ void DeviceCenterController::_applySnapshot(const QByteArray& data) {
     _codec = _connected && valid("codec") ? s.value("codec").toString("Unknown") : "Unknown";
     const auto transport = s.value("transport").toString();
     if (!transport.isEmpty()) _ipc = transport == "IPC";
-    // Auto EQ stops itself when someone else changes the equalizer, so look
-    // again whenever the equalizer changes while it is on.
-    if (_autoEq && s.value("equalizer") != _lastEqualizer) _checkAutoEq();
+    // Auto EQ stops itself when someone else changes the equalizer, and can be
+    // started outside the app; look again whenever the equalizer changes.
+    if (s.value("equalizer") != _lastEqualizer) _checkAutoEq();
     _lastEqualizer = s.value("equalizer");
+    _autoEqBase.clear();
+    if (_autoEq) {
+        // Written by "sonyctl autoeq" beside the socket: a few bytes on a tmpfs.
+        QFile base(QString::fromStdString(core::defaultSocketPath()) + ".autoeq.json");
+        if (base.open(QIODevice::ReadOnly)) _autoEqBase = QJsonDocument::fromJson(base.readAll()).object().toVariantMap();
+    }
     const auto protocol = s.value("protocol").toString();
     if (!transport.isEmpty())
         _linkLabel = _connected && (protocol == "V1" || protocol == "V2") ? transport + " · RFCOMM " + protocol : transport;
