@@ -5,6 +5,9 @@
 #include "sony/transport/FakeTransport.h"
 #include "sony/transport/PlatformTransport.h"
 #include "sony/transport/Logger.h"
+#ifdef __linux__
+#include "AutoEqCommand.h"
+#endif
 
 
 #include <iostream>
@@ -35,7 +38,12 @@ void printHelp() {
               << "  eq <preset>                Shorthand for eq preset <preset>\n"
               << "  dsee on|off|auto           Toggle DSEE sound enhancement\n"
               << "  apo <0-5>                  Set Auto-Power-Off duration preset index\n"
-              << "  status                     Display connection status\n\n"
+              << "  status                     Display connection status\n"
+#ifdef __linux__
+              << "  autoeq [1|2|3]             Adapt the equalizer to what is playing until stopped\n"
+              << "                             (strength: most steps a band moves, default 2)\n"
+#endif
+              << "\n"
               << "Options:\n"
               << "  -s, --socket <path>        Custom Unix domain socket path for sonyd\n"
               << "  --direct                   Direct execution bypassing daemon\n"
@@ -81,6 +89,18 @@ int main(int argc, char* argv[]) {
         Logger::setLogLevel(LogLevel::Debug);
         Logger::setDeveloperMode(true);
     }
+
+#ifdef __linux__
+    if (commandTokens[0] == "autoeq") {
+        if (direct) { std::cerr << "Error: autoeq needs sonyd and cannot run with --direct.\n"; return 1; }
+        const std::string strength = commandTokens.size() > 1 ? commandTokens[1] : "2";
+        if (commandTokens.size() > 2 || (strength != "1" && strength != "2" && strength != "3")) {
+            std::cerr << "Error: usage: sonyctl autoeq [1|2|3]\n";
+            return 1;
+        }
+        return runAutoEq(socketPath, strength[0] - '0');
+    }
+#endif
 
     // Build command line string
     std::ostringstream oss;

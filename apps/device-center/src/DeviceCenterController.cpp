@@ -13,6 +13,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
 #include <QSettings>
 #include <QSemaphore>
 #include <QStandardPaths>
@@ -20,6 +21,7 @@
 #include <QUrl>
 #include <QVariantMap>
 #include <algorithm>
+#include <functional>
 #include <sstream>
 
 namespace sony::devicecenter {
@@ -44,6 +46,7 @@ DeviceCenterController::DeviceCenterController(QObject* parent, std::shared_ptr<
         if (generation == _generation) { _busy = false; emit stateChanged(); }
     });
     _worker.start();
+    _checkAutoEq();
 }
 DeviceCenterController::~DeviceCenterController() {
     _backend->requestStop();
@@ -95,6 +98,11 @@ void DeviceCenterController::_applySnapshot(const QByteArray& data) {
     _adaptiveVolume = s.value("adaptiveVolume").toBool(); _autoPowerOff = s.value("autoPowerOff").toInt();
     _codec = _connected && valid("codec") ? s.value("codec").toString("Unknown") : "Unknown";
     const auto transport = s.value("transport").toString();
+    if (!transport.isEmpty()) _ipc = transport == "IPC";
+    // Auto EQ stops itself when someone else changes the equalizer, so look
+    // again whenever the equalizer changes while it is on.
+    if (_autoEq && s.value("equalizer") != _lastEqualizer) _checkAutoEq();
+    _lastEqualizer = s.value("equalizer");
     const auto protocol = s.value("protocol").toString();
     if (!transport.isEmpty())
         _linkLabel = _connected && (protocol == "V1" || protocol == "V2") ? transport + " · RFCOMM " + protocol : transport;
@@ -230,6 +238,96 @@ void DeviceCenterController::setAutostart(bool enable) {
     }
 #endif
     emit autostartChanged();
+}
+
+#if defined(Q_OS_LINUX)
+namespace {
+const QString AutoEqUnit = QStringLiteral("sony-autoeq.service");
+
+QString sonyctlPath() {
+    const QString dir = QCoreApplication::applicationDirPath();
+    // Installed beside the app, or in a build tree under apps/.
+    for (const QString& path : {dir + "/sonyctl", dir + "/../sonyctl/sonyctl"})
+        if (QFileInfo(path).isExecutable()) return QFileInfo(path).canonicalFilePath();
+    return QStandardPaths::findExecutable("sonyctl");
+}
+
+// Runs "systemctl --user <args>" without blocking the GUI thread.
+void systemctl(QObject* context, const QStringList& args, std::function<void(bool ok, QString out)> done) {
+    auto* process = new QProcess(context);
+    QObject::connect(process, &QProcess::finished, context, [process, done](int code, QProcess::ExitStatus status) {
+        done(status == QProcess::NormalExit && code == 0, QString::fromUtf8(process->readAllStandardOutput()).trimmed());
+        process->deleteLater();
+    });
+    QObject::connect(process, &QProcess::errorOccurred, context, [process, done](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart) return;
+        done(false, {});
+        process->deleteLater();
+    });
+    process->start("systemctl", QStringList{"--user"} + args);
+}
+}
+#endif
+
+bool DeviceCenterController::autoEqAvailable() const {
+#if defined(Q_OS_LINUX)
+    return _ipc && _connected && hasEqualizer();
+#else
+    return false;
+#endif
+}
+
+void DeviceCenterController::setAutoEq(bool enable) {
+#if defined(Q_OS_LINUX)
+    _autoEq = enable;
+    emit autoEqChanged();
+    ++_autoEqToggles;
+    const auto finished = [this](bool, QString) { --_autoEqToggles; _checkAutoEq(); };
+    if (!enable) {
+        // Stopping the service makes sonyctl put the previous equalizer back.
+        systemctl(this, {"disable", "--now", AutoEqUnit}, finished);
+        return;
+    }
+    const QString sonyctl = sonyctlPath();
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/systemd/user";
+    QFile unit(dir + "/" + AutoEqUnit);
+    if (sonyctl.isEmpty() || !QDir().mkpath(dir) || !unit.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        _lastError = sonyctl.isEmpty() ? "Cannot find sonyctl next to the app" : "Cannot write the auto EQ service";
+        --_autoEqToggles; _autoEq = false;
+        emit autoEqChanged(); emit stateChanged();
+        return;
+    }
+    QTextStream(&unit) << "[Unit]\n"
+                       << "Description=Sony headphones adaptive equalizer\n"
+                       << "After=sonyd.service pipewire.service\n\n"
+                       << "[Service]\n"
+                       << "ExecStart=\"" << sonyctl << "\" autoeq\n"
+                       // sonyd may start later at login; exit 0 (EQ changed by hand) stays stopped.
+                       << "Restart=on-failure\n"
+                       << "RestartSec=10\n\n"
+                       << "[Install]\n"
+                       << "WantedBy=default.target\n";
+    unit.close();
+    systemctl(this, {"daemon-reload"}, [this, finished](bool, QString) {
+        systemctl(this, {"enable", "--now", AutoEqUnit}, finished);
+    });
+#else
+    Q_UNUSED(enable);
+#endif
+}
+
+void DeviceCenterController::_checkAutoEq() {
+#if defined(Q_OS_LINUX)
+    if (_autoEqToggles > 0) return;
+    systemctl(this, {"is-active", AutoEqUnit}, [this](bool, QString state) {
+        if (_autoEqToggles > 0) return;
+        const bool running = state == "active" || state == "activating";
+        // It stopped itself because the equalizer was changed by hand: keep it
+        // from coming back at the next login too.
+        if (_autoEq && state == "inactive") systemctl(this, {"disable", AutoEqUnit}, [](bool, QString) {});
+        if (running != _autoEq) { _autoEq = running; emit autoEqChanged(); }
+    });
+#endif
 }
 
 QString DeviceCenterController::appVersion() const {

@@ -59,6 +59,9 @@ class DeviceCenterController : public QObject {
     Q_PROPERTY(QVariantList pairedDevices READ pairedDevices NOTIFY pairedDevicesChanged)
 
     Q_PROPERTY(bool autostart READ autostart WRITE setAutostart NOTIFY autostartChanged)
+    // Adaptive equalizer: "sonyctl autoeq" run as a systemd user service (Linux, via sonyd).
+    Q_PROPERTY(bool autoEq READ autoEq NOTIFY autoEqChanged)
+    Q_PROPERTY(bool autoEqAvailable READ autoEqAvailable NOTIFY stateChanged)
     Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
 
 public:
@@ -107,6 +110,8 @@ public:
     [[nodiscard]] QVariantList pairedDevices() const;
 
     [[nodiscard]] bool autostart() const;
+    [[nodiscard]] bool autoEq() const { return _autoEq; }
+    [[nodiscard]] bool autoEqAvailable() const;
     [[nodiscard]] QString appVersion() const;
 
     Q_INVOKABLE void setAnc(bool enabled);
@@ -120,6 +125,7 @@ public:
     Q_INVOKABLE void setAutoPowerOff(int index);
 
     Q_INVOKABLE void setAutostart(bool enable);
+    Q_INVOKABLE void setAutoEq(bool enable);
     Q_INVOKABLE void openUrl(const QString& url);
 
     Q_INVOKABLE void connectDevice(const QString& address, const QString& name = "");
@@ -131,10 +137,16 @@ signals:
     void capabilitiesChanged();
     void pairedDevicesChanged();
     void autostartChanged();
+    void autoEqChanged();
 
 private:
     void _applySnapshot(const QByteArray& data);
     void _send(const QString& method, const QJsonObject& params = {});
+    void _checkAutoEq();
+    bool _ipc{false};
+    bool _autoEq{false};
+    int _autoEqToggles{0};     // systemctl changes in flight; checks wait for them
+    QJsonValue _lastEqualizer;
     QThread _worker;
     DeviceBackend* _backend{nullptr};
     quint64 _generation{0};

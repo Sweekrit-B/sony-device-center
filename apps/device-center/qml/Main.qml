@@ -370,6 +370,13 @@ ApplicationWindow {
                     }
                 }
 
+                SettingRow {
+                    visible: controller.autoEqAvailable
+                    label: "Adapt to what's playing"
+                    detail: "Nudges the bands to suit this computer's audio. Changing the EQ turns it off."
+                    NeoSwitch { confirmedChecked: controller.autoEq; onToggled: controller.setAutoEq(checked) }
+                }
+
                 Item {
                     id: bandArea
                     Layout.fillWidth: true

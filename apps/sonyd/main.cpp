@@ -79,8 +79,16 @@ public:
                             queueIncoming(FrameCodec::encode(SonyFrame{
                                 .type = DataType::DataMdr,
                                 .sequence = _nextRespSeq(),
-                                .payload = {0x57, 0x00, 0x16, 0x06, 0x0e, 0x0a, 0x0a, 0x0a, 0x0a, 0x0a} // Bass Boost
+                                .payload = _equalizer
                             }));
+                        } else if (op == 0x58 && frame.payload.size() >= 4 && frame.payload[1] == 0x00) { // EQ set
+                            // Remember writes so later queries report them, as headphones do.
+                            if (frame.payload[3] == 0x06 && frame.payload.size() == 10) {
+                                _equalizer = frame.payload;
+                                _equalizer[0] = 0x57;
+                            } else {
+                                _equalizer = {0x57, 0x00, frame.payload[2], 0x06, 0x0a, 0x0a, 0x0a, 0x0a, 0x0a, 0x0a};
+                            }
                         } else if (op == 0xe6) { // DSEE query
                             queueIncoming(FrameCodec::encode(SonyFrame{
                                 .type = DataType::DataMdr,
@@ -100,6 +108,7 @@ private:
         return (_respSeq++ & 1);
     }
     uint8_t _respSeq{0};
+    std::vector<uint8_t> _equalizer{0x57, 0x00, 0x16, 0x06, 0x0e, 0x0a, 0x0a, 0x0a, 0x0a, 0x0a}; // Bass Boost
 };
 
 void printHelp() {

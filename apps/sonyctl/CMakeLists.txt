@@ -5,6 +5,10 @@ add_executable(sonyctl
     main.cpp
 )
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_sources(sonyctl PRIVATE AutoEqCommand.cpp)
+endif()
+
 target_compile_features(sonyctl PRIVATE cxx_std_20)
 target_link_libraries(sonyctl PRIVATE sony-core sony-protocol sony-transport Threads::Threads)
 

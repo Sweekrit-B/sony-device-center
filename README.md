@@ -94,7 +94,7 @@ ctest --test-dir build --output-on-failure
 
 `SONY_REQUIRE_QT=ON` makes the configure step fail if Qt is missing, instead of
 quietly skipping the GUI. The first configure downloads Catch2 3.8.1 for the
-tests if it is not installed. All 107 tests run without Bluetooth hardware.
+tests if it is not installed. All 110 tests run without Bluetooth hardware.
 
 If you change compilers or options, use a new build folder rather than reusing
 an old one.
@@ -146,6 +146,8 @@ version.
 - **Focus on Voice** in Ambient mode, on models that support it.
 - **Equalizer**: presets, or custom 5-band EQ plus Clear Bass. WH-1000XM6 uses
   10 bands (raw levels 0–12) and has no separate Clear Bass.
+- **Adaptive equalizer**: nudges the bands to suit what this computer is
+  playing. See [Adaptive equalizer](#adaptive-equalizer).
 - **DSEE**, **Speak-to-Chat**, **Adaptive Volume** and **Auto Power-Off**.
 - **Battery and charging state**, including left, right and case levels for
   true-wireless earbuds.
@@ -237,6 +239,39 @@ because only one process can own the Bluetooth link:
 sonyctl --direct battery
 ```
 
+### Adaptive equalizer
+
+`sonyctl autoeq` listens to the sound this computer sends to its default
+PipeWire output (not the microphone; nothing is recorded or stored). It
+compares the balance of bass, mids and treble with that of typical music, and
+moves each band of your current curve one step at a time, at most once every
+5 seconds and at most 1, 2 or 3 steps in total (default 2).
+
+```bash
+sonyctl autoeq          # strength 2; Ctrl+C stops it and restores your equalizer
+```
+
+```bash
+sonyctl autoeq 3        # allow up to 3 steps per band
+```
+
+In the app, turn on **Adapt to what's playing** in the Equalizer section. This
+runs `sonyctl autoeq` as the systemd user service `sony-autoeq.service`, so it
+keeps working with the window closed and starts again at login. Turning the
+switch off restores the equalizer you had.
+
+- It needs `sonyd` and PipeWire's `pw-record`. The switch appears only when the
+  app is connected through `sonyd`.
+- Changing the equalizer yourself, in the app, `sonyctl` or the phone app,
+  turns it off and keeps your change.
+- It only hears audio played on this computer, and only when the headphones are
+  the default output.
+- It writes to the device's custom equalizer slot, so the preset name shows as
+  Manual (or Custom) while it runs.
+- The typical-music balance is a heuristic in
+  `libs/sony-core/src/AutoEq.cpp` (`referenceLevel`); tune it there if the
+  result sounds too bright or too dull.
+
 ### Daemon (`sonyd`)
 
 `sonyd` owns the Bluetooth link and serves the app and `sonyctl` over a Unix
@@ -271,7 +306,7 @@ systemctl --user enable --now sonyd.service
 | `libs/sony-transport/` | Transport interface, discovery and Sony device filter; native BlueZ connector in `src/native/linux/` |
 | `libs/sony-protocol/` | Frames, protocol sessions, V1/V2 commands, device profiles |
 | `libs/sony-core/` | Device service, reconnect policy, JSON and text IPC, Unix socket server |
-| `apps/sonyd/`, `apps/sonyctl/` | Daemon and CLI |
+| `apps/sonyd/`, `apps/sonyctl/` | Daemon and CLI; `sonyctl autoeq` lives in `apps/sonyctl/AutoEqCommand.cpp` |
 | `apps/device-center/` | Qt 6 app; `qml/Main.qml` is the single page, the other `qml/` files are shared controls |
 | `tests/` | Catch2 protocol, transport and core tests; Qt worker and app smoke tests |
 | `docs/` | Project website and screenshots |
@@ -303,7 +338,7 @@ regression tests check that a V1 device never receives `0x22`.
 
 ### Tests
 
-`ctest` runs 107 cases with no Bluetooth hardware: framing, escaping,
+`ctest` runs 110 cases with no Bluetooth hardware: framing, escaping,
 checksums, fragmentation, V1/V2 command bytes, the V1/V2 safety boundary,
 capability gating for unknown devices, IPC round trips over a real Unix socket,
 the Qt worker, and a smoke test that starts the daemon, the CLI and the app.
@@ -318,8 +353,8 @@ It also supports ASan/UBSan builds.
 
 The upstream project was written with heavy AI assistance. The changes in this
 fork (the audit, the shared capability check, stricter `sonyctl` parsing, the
-removal of dead and legacy code, the one-page layout and the website) were also
-made with an AI coding assistant.
+removal of dead and legacy code, the one-page layout, the website and the
+adaptive equalizer) were also made with an AI coding assistant.
 
 Every change in this fork was built and tested on Linux, and the layout was
 checked against the simulated daemon. The changes have **not** been run against
